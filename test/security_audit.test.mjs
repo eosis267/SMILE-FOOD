@@ -72,7 +72,7 @@ test('Accepts valid allowed profile update fields', () => {
   const result = validateProfileUpdate({ 
     fullName: 'Adeola Williams', 
     phone: '+234 803 123 4567',
-    businessName: 'Lagos Island Station Hub' 
+    businessName: 'Makurdi Central Station Hub' 
   });
   assert.strictEqual(result.valid, true);
 });
@@ -118,7 +118,7 @@ test('Prevents client-side price tampering by enforcing canonical catalogue pric
   const validation = validateCartOrder({
     cartItems: tamperedCart,
     paymentMethod: 'card',
-    deliveryAddress: '14 Adeola Odeku St, Victoria Island',
+    deliveryAddress: '14 Otukpo Road, High Level, Makurdi',
   });
 
   assert.strictEqual(validation.valid, true);
@@ -133,7 +133,7 @@ test('Rejects order with invalid or non-positive quantity', () => {
   ];
   const validation = validateCartOrder({
     cartItems: badCart,
-    deliveryAddress: '14 Adeola Odeku St, Victoria Island',
+    deliveryAddress: '14 Otukpo Road, High Level, Makurdi',
   });
   assert.strictEqual(validation.valid, false);
   assert.ok(validation.error.includes('Invalid quantity'));
@@ -147,7 +147,7 @@ test('Rejects order when wallet balance is insufficient', () => {
     cartItems: cart,
     paymentMethod: 'wallet',
     walletBalance: 10.00, // Grand total is $35.50
-    deliveryAddress: '14 Adeola Odeku St, Victoria Island',
+    deliveryAddress: '14 Otukpo Road, High Level, Makurdi',
   });
   assert.strictEqual(validation.valid, false);
   assert.ok(validation.error.includes('Insufficient wallet balance'));

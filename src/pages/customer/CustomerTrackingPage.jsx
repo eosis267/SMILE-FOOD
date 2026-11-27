@@ -21,7 +21,7 @@ export const CustomerTrackingPage = () => {
 
   const activeOrder = orders[0] || {
     orderNumber: '#SF-84201',
-    customer: { name: 'Adeola Williams', address: '14 Adeola Odeku St, VI, Lagos' },
+    customer: { name: 'Adeola Williams', address: '14 Otukpo Road, High Level, Makurdi' },
     restaurant: { name: 'Mama Cass Restaurant' },
     totalAmount: 49.00,
     items: [{ name: 'Special Smokey Party Jollof', quantity: 2 }]

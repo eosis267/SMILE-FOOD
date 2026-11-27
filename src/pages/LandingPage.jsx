@@ -143,7 +143,7 @@ const HeroSection = () => {
         <div className="text-white">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[13px] font-semibold mb-6">
             <div className="w-2 h-2 rounded-full bg-[#F28C00] animate-pulse" />
-            Now delivering across Lagos &amp; Abuja
+            Now delivering across Makurdi &amp; Benue Hubs
           </div>
 
           <h1 className="text-[52px] sm:text-[64px] font-extrabold font-['Outfit'] leading-[1.05] tracking-tight mb-6">
@@ -647,7 +647,7 @@ const Footer = () => {
             <h4 className="font-bold text-[15px] mb-5">Contact Us</h4>
             <ul className="space-y-4">
               {[
-                { icon: 'location', text: '14 Adeola Odeku St, VI, Lagos, Nigeria' },
+                { icon: 'location', text: '14 Otukpo Road, High Level, Makurdi, Benue State' },
                 { icon: 'call', text: '+234 801 234 5678' },
                 { icon: 'sms', text: 'support@smilefood.ng' },
                 { icon: 'clock', text: '24/7 Customer Support' },

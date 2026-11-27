@@ -4,14 +4,14 @@ import BackButton from '../../components/BackButton';
 import { useApp } from '../../context/AppContext';
 
 const ALL_RIDER_DELIVERIES = [
-  { id: '#SF-88291', customer: 'Adeola Williams', address: '14 Adeyemo Alakija, V/I', restaurant: 'Mama Cass', amount: 21.50, tip: 1.50, status: 'Active', eta: '8 mins', date: '2026-10-13', rating: null },
-  { id: '#SF-88290', customer: 'Chukwuma Eze', address: 'Wuse II, Abuja', restaurant: 'Bukka Hut', amount: 18.00, tip: 2.00, status: 'Delivered', eta: null, date: '2026-10-13', rating: 5 },
-  { id: '#SF-88287', customer: 'Kemi Adeyemi', address: 'Lekki Phase 1', restaurant: 'Sweet Sensation', amount: 24.50, tip: 1.50, status: 'Delivered', eta: null, date: '2026-10-13', rating: 5 },
-  { id: '#SF-88283', customer: 'Ola Benson', address: 'Surulere, Lagos', restaurant: 'Mama Cass', amount: 15.00, tip: 0, status: 'Delivered', eta: null, date: '2026-10-13', rating: 4 },
-  { id: '#SF-88278', customer: 'Temi Olaosebikan', address: 'Ikeja GRA', restaurant: 'Terra Kulture', amount: 32.00, tip: 3.00, status: 'Delivered', eta: null, date: '2026-10-12', rating: 5 },
-  { id: '#SF-88265', customer: 'Emeka Nwachukwu', address: 'Yaba, Lagos', restaurant: 'Bukka Hut', amount: 19.50, tip: 0, status: 'Delivered', eta: null, date: '2026-10-12', rating: 5 },
-  { id: '#SF-88240', customer: 'Ngozi Okonkwo', address: 'Ajah, Lagos', restaurant: 'Sweet Sensation', amount: 27.00, tip: 2.50, status: 'Delivered', eta: null, date: '2026-10-11', rating: 4 },
-  { id: '#SF-88220', customer: 'Bode Adesanya', address: 'Magodo, Lagos', restaurant: 'Mama Cass', amount: 14.00, tip: 1.00, status: 'Cancelled', eta: null, date: '2026-10-11', rating: null },
+  { id: '#SF-88291', customer: 'Adeola Williams', address: '14 Otukpo Road, High Level, Makurdi', restaurant: 'Mama Cass', amount: 21.50, tip: 1.50, status: 'Active', eta: '8 mins', date: '2026-10-13', rating: null },
+  { id: '#SF-88290', customer: 'Chukwuma Eze', address: 'Wurukum, Makurdi', restaurant: 'Bukka Hut', amount: 18.00, tip: 2.00, status: 'Delivered', eta: null, date: '2026-10-13', rating: 5 },
+  { id: '#SF-88287', customer: 'Kemi Adeyemi', address: 'Modern Market, Makurdi', restaurant: 'Sweet Sensation', amount: 24.50, tip: 1.50, status: 'Delivered', eta: null, date: '2026-10-13', rating: 5 },
+  { id: '#SF-88283', customer: 'Ola Benson', address: 'Wadata, Makurdi', restaurant: 'Mama Cass', amount: 15.00, tip: 0, status: 'Delivered', eta: null, date: '2026-10-13', rating: 4 },
+  { id: '#SF-88278', customer: 'Temi Olaosebikan', address: 'North Bank, Makurdi', restaurant: 'Terra Kulture', amount: 32.00, tip: 3.00, status: 'Delivered', eta: null, date: '2026-10-12', rating: 5 },
+  { id: '#SF-88265', customer: 'Emeka Nwachukwu', address: 'Kanshio, Makurdi', restaurant: 'Bukka Hut', amount: 19.50, tip: 0, status: 'Delivered', eta: null, date: '2026-10-12', rating: 5 },
+  { id: '#SF-88240', customer: 'Ngozi Okonkwo', address: 'Judges Quarters, Makurdi', restaurant: 'Sweet Sensation', amount: 27.00, tip: 2.50, status: 'Delivered', eta: null, date: '2026-10-11', rating: 4 },
+  { id: '#SF-88220', customer: 'Bode Adesanya', address: 'Wurukum, Makurdi', restaurant: 'Mama Cass', amount: 14.00, tip: 1.00, status: 'Cancelled', eta: null, date: '2026-10-11', rating: null },
 ];
 
 const STATUS_CONFIG = {

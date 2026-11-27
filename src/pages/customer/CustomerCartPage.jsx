@@ -25,7 +25,7 @@ export const CustomerCartPage = () => {
   });
 
   // Persisted Delivery Address Baseline
-  const [persistedAddress, setPersistedAddress] = useState('14 Adeola Odeku St, Victoria Island, Lagos');
+  const [persistedAddress, setPersistedAddress] = useState('14 Otukpo Road, High Level, Makurdi');
   const [persistedInstructions, setPersistedInstructions] = useState('Call on arrival, leave with reception');
 
   // Address Edit Mode State (View-only by default)

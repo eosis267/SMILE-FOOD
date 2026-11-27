@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 const ACTIVE_DELIVERY = {
   orderId: '#SF-88291',
   customer: 'Adeola Williams',
-  address: '14 Adeyemo Alakija St, Victoria Island',
+  address: '14 Otukpo Road, High Level, Makurdi',
   restaurant: 'Mama Cass Restaurant',
   items: ['Special Smokey Party Jollof x1', 'Fried Plantain x1'],
   totalAmount: 21.50,
@@ -23,10 +23,10 @@ const TODAYS_STATS = [
 ];
 
 const RECENT_DELIVERIES = [
-  { id: '#SF-88290', customer: 'Chukwuma Eze', address: 'Wuse II, Abuja', amount: 18.00, tip: 2.00, time: '11:45 AM', rating: 5 },
-  { id: '#SF-88287', customer: 'Kemi Adeyemi', address: 'Lekki Phase 1', amount: 24.50, tip: 1.50, time: '10:20 AM', rating: 5 },
-  { id: '#SF-88283', customer: 'Ola Benson', address: 'Surulere, Lagos', amount: 15.00, tip: 0, time: '09:05 AM', rating: 4 },
-  { id: '#SF-88279', customer: 'Ada Okonkwo', address: 'Ikeja GRA', amount: 32.00, tip: 3.00, time: '08:15 AM', rating: 5 },
+  { id: '#SF-88290', customer: 'Chukwuma Eze', address: 'Wurukum, Makurdi', amount: 18.00, tip: 2.00, time: '11:45 AM', rating: 5 },
+  { id: '#SF-88287', customer: 'Kemi Adeyemi', address: 'Modern Market, Makurdi', amount: 24.50, tip: 1.50, time: '10:20 AM', rating: 5 },
+  { id: '#SF-88283', customer: 'Ola Benson', address: 'Wadata, Makurdi', amount: 15.00, tip: 0, time: '09:05 AM', rating: 4 },
+  { id: '#SF-88279', customer: 'Ada Okonkwo', address: 'North Bank, Makurdi', amount: 32.00, tip: 3.00, time: '08:15 AM', rating: 5 },
 ];
 
 export const RiderDashboard = () => {

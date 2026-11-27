@@ -325,7 +325,7 @@ export const validateCartOrder = ({
     },
     restaurant: {
       name: verifiedItems[0]?.restaurant || 'Partner Kitchen',
-      address: 'Lagos Island Station Hub',
+      address: 'Makurdi Central Station Hub',
     },
     items: verifiedItems,
     foodSubtotal: calculatedFoodSubtotal,
@@ -338,7 +338,7 @@ export const validateCartOrder = ({
     escrowStatus: 'LOCKED',
     paymentMethod: paymentMethod === 'wallet' ? 'SMILE Wallet' : paymentMethod === 'card' ? 'Stripe Card (Secured)' : 'Bank Transfer',
     paymentRef: `tx_esc_${orderId}_${Date.now()}`,
-    region: 'Victoria Island, Lagos',
+    region: 'High Level, Makurdi',
     date: 'Just now',
     timestamp: new Date().toISOString().slice(0, 16).replace('T', ' '),
   };

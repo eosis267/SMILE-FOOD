@@ -113,8 +113,8 @@ export const SettingsPage = () => {
       if (saved) return JSON.parse(saved);
     } catch {}
     return [
-      { id: 'addr-1', label: 'Primary Residence', street: '14 Adeola Odeku St', area: 'Victoria Island, Lagos', isDefault: true },
-      { id: 'addr-2', label: 'Work / Corporate Office', street: 'Plot 82 Admiralty Way', area: 'Lekki Phase 1, Lagos', isDefault: false },
+      { id: 'addr-1', label: 'Primary Residence', street: '14 Otukpo Road', area: 'High Level, Makurdi', isDefault: true },
+      { id: 'addr-2', label: 'Work / Corporate Office', street: 'Plot 8 Wurukum Market Road', area: 'Wurukum, Makurdi', isDefault: false },
     ];
   });
 
@@ -881,7 +881,7 @@ export const SettingsPage = () => {
                   required
                   value={addressFormData.area}
                   onChange={(e) => setAddressFormData({ ...addressFormData, area: e.target.value })}
-                  placeholder="e.g. Victoria Island, Lagos"
+                  placeholder="e.g. High Level, Makurdi"
                   className="w-full h-11 px-3.5 rounded-xl border border-[#EEEEEE] dark:border-[#27332A] bg-[#F5F6F5] dark:bg-[#202922] text-[13px] font-semibold text-[#171917] dark:text-[#F0F5F2] focus:outline-none focus:border-[#079B48]"
                 />
               </div>

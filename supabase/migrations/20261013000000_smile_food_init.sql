@@ -127,7 +127,7 @@ create table if not exists public.orders (
   service_fee numeric(10,2) not null default 0.00,
   total_amount numeric(10,2) not null default 0.00,
   
-  region text not null default 'Downtown Lagos',
+  region text not null default 'Makurdi Central',
   payment_method text not null default 'Stripe Card',
   payment_ref text,
   
@@ -333,27 +333,27 @@ insert into public.orders (
 (
   'SF-84201', '#SF-84201', 'Pending', 'PaymentEscrowLocked', 'LOCKED',
   42.50, 4.00, 2.50, 49.00,
-  'Victoria Island, Lagos', 'Stripe Card', 'ch_3Mxq7729sSF',
-  '{"name": "Adeola Williams", "phone": "+234 803 123 4567", "address": "14 Adeola Odeku St, VI"}'::jsonb,
-  '{"name": "Mama Cass Restaurant", "location": "Victoria Island", "phone": "+234 802 999 1122"}'::jsonb,
+  'High Level, Makurdi', 'Stripe Card', 'ch_3Mxq7729sSF',
+  '{"name": "Adeola Williams", "phone": "+234 803 123 4567", "address": "14 Otukpo Road, High Level, Makurdi"}'::jsonb,
+  '{"name": "Mama Cass Restaurant", "location": "High Level, Makurdi", "phone": "+234 802 999 1122"}'::jsonb,
   '[{"name": "Jollof Rice Special", "quantity": 2, "price": 14.00}, {"name": "Grilled Suya Wings", "quantity": 1, "price": 14.50}]'::jsonb,
   '{"vendor": 36.12, "rider": 3.60, "platform": 9.28}'::jsonb
 ),
 (
   'SF-84156', '#SF-84156', 'Completed', 'Settled', 'RELEASED',
   35.00, 3.50, 2.00, 40.50,
-  'Lekki Phase 1, Lagos', 'Bank Transfer', 'bt_9921448SF',
-  '{"name": "Chukwuma Eze", "phone": "+234 812 555 7788", "address": "Block 12 Admiralty Way, Lekki"}'::jsonb,
-  '{"name": "Sweet Sensation Kitchen", "location": "Lekki Phase 1", "phone": "+234 809 111 2233"}'::jsonb,
+  'Wurukum, Makurdi', 'Bank Transfer', 'bt_9921448SF',
+  '{"name": "Chukwuma Eze", "phone": "+234 812 555 7788", "address": "Block 12 Wurukum Market Road, Makurdi"}'::jsonb,
+  '{"name": "Sweet Sensation Kitchen", "location": "Wurukum, Makurdi", "phone": "+234 809 111 2233"}'::jsonb,
   '[{"name": "Pepper Soup & Yam", "quantity": 1, "price": 20.00}, {"name": "Fresh Chapman", "quantity": 2, "price": 15.00}]'::jsonb,
   '{"vendor": 29.75, "rider": 3.15, "platform": 7.60}'::jsonb
 ),
 (
   'SF-84102', '#SF-84102', 'Pending', 'Dispatched', 'LOCKED',
   58.00, 5.00, 3.00, 66.00,
-  'Ikoyi, Lagos', 'Stripe Card', 'ch_99182377SF',
-  '{"name": "Fatima Bello", "phone": "+234 805 777 9900", "address": "8 Bourdillon Rd, Ikoyi"}'::jsonb,
-  '{"name": "Terra Kulture Lounge", "location": "VI / Ikoyi", "phone": "+234 803 444 8899"}'::jsonb,
+  'North Bank, Makurdi', 'Stripe Card', 'ch_99182377SF',
+  '{"name": "Fatima Bello", "phone": "+234 805 777 9900", "address": "8 Benue Link Way, North Bank, Makurdi"}'::jsonb,
+  '{"name": "Terra Kulture Lounge", "location": "North Bank, Makurdi", "phone": "+234 803 444 8899"}'::jsonb,
   '[{"name": "Catfish Pepper Soup", "quantity": 1, "price": 32.00}, {"name": "Fried Plantain & Asun", "quantity": 2, "price": 26.00}]'::jsonb,
   '{"vendor": 49.30, "rider": 4.50, "platform": 12.20}'::jsonb
 )

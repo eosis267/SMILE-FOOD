@@ -264,7 +264,7 @@ export function downloadOrderReceipt(order, user) {
   doc.setTextColor(...PALETTE.primary);
   doc.text(String(order.status || 'Completed').toUpperCase(), 46, 79);
   doc.setTextColor(...PALETTE.darkText);
-  doc.text(order.region || 'Lagos Hub', 46, 86);
+  doc.text(order.region || 'Makurdi Hub', 46, 86);
 
   // Right: Customer Details
   doc.setFillColor(...PALETTE.cardBg);
