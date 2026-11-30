@@ -6,7 +6,8 @@
   "description": "SMILE FOOD authoritative backend API & Socket.IO real-time server",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "node test/consistent_pricing_and_split.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

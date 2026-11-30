@@ -32,19 +32,20 @@ export const VALID_TRANSITIONS = {
  * Calculates exact 3-way split escrow payout
  */
 export function calculateSplitPayout(foodSubtotal, deliveryFee, serviceFee = 2.00) {
-  const vendorAmount = Number((foodSubtotal * 0.85).toFixed(2));
-  const riderAmount = Number((deliveryFee * 0.85).toFixed(2));
-  const platformAmount = Number(
-    ((foodSubtotal * 0.15) + (deliveryFee * 0.15) + serviceFee).toFixed(2)
-  );
+  const foodKobo = Math.round((Number(foodSubtotal) || 0) * 100);
+  const deliveryKobo = Math.round((Number(deliveryFee) || 0) * 100);
+  const serviceKobo = Math.round((Number(serviceFee) || 0) * 100);
+  const totalKobo = foodKobo + deliveryKobo + serviceKobo;
 
-  const total = Number((foodSubtotal + deliveryFee + serviceFee).toFixed(2));
+  const vendorKobo = Math.round((foodKobo * 85) / 100);
+  const riderKobo = Math.round((deliveryKobo * 85) / 100);
+  const platformKobo = totalKobo - vendorKobo - riderKobo;
 
   return {
-    vendor: vendorAmount,
-    rider: riderAmount,
-    platform: platformAmount,
-    total
+    vendor: Number((vendorKobo / 100).toFixed(2)),
+    rider: Number((riderKobo / 100).toFixed(2)),
+    platform: Number((platformKobo / 100).toFixed(2)),
+    total: Number((totalKobo / 100).toFixed(2)),
   };
 }
 

@@ -127,7 +127,7 @@ export const RiderDeliveriesPage = () => {
                     {statusCfg.label}
                   </span>
                   <p className="text-[13px] font-extrabold text-[#171917] dark:text-[#F0F5F2] mt-1">
-                    ₦{(Number(delivery.split?.rider || delivery.deliveryFee || 4.00) * 100).toLocaleString()}
+                    ₦{Number(delivery.rider_earning ?? delivery.split?.rider ?? delivery.deliveryFee ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                   </p>
                 </div>
               </div>

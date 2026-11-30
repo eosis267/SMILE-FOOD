@@ -131,7 +131,9 @@ const HeroSection = () => {
           <img
             key={src}
             src={src}
-            alt=""
+            alt="SMILE FOOD Hero"
+            decoding="async"
+            fetchPriority={i === 0 ? 'high' : 'auto'}
             className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === heroImg ? 'opacity-100' : 'opacity-0'}`}
           />
         ))}
@@ -201,12 +203,20 @@ const HeroSection = () => {
               to="/login"
               className={`bg-white/10 backdrop-blur-md border border-white/20 rounded-[24px] overflow-hidden hover:scale-[1.02] transition-transform duration-300 ${i === 1 ? 'mt-6' : i === 3 ? '-mt-6' : ''}`}
             >
-              <img src={dish.image} alt={dish.name} className="w-full h-32 object-cover" />
+              <img
+                src={dish.image}
+                alt={dish.name}
+                loading="lazy"
+                decoding="async"
+                width={300}
+                height={128}
+                className="w-full h-32 object-cover bg-[#F0F2F1] dark:bg-[#202922]"
+              />
               <div className="p-3">
                 <p className="text-[12px] font-semibold text-[#F28C00]">{dish.restaurant}</p>
                 <p className="text-[14px] font-bold text-white leading-tight mt-0.5 line-clamp-1">{dish.name}</p>
                 <div className="flex items-center justify-between mt-2">
-                  <span className="text-[15px] font-extrabold text-white font-['Outfit']">₦{(dish.price * 100).toLocaleString()}</span>
+                  <span className="text-[15px] font-extrabold text-white font-['Outfit']">₦{Number(dish.price).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
                   <div className="flex items-center gap-1">
                     <IconsaxIcon name="star" size={12} color="#F28C00" />
                     <span className="text-[12px] text-white/70">{dish.rating}</span>
@@ -322,10 +332,14 @@ const FeaturedDishes = () => {
               to="/login"
               className="group block bg-[#F5F6F5] dark:bg-[#0F1311] border border-[#EEEEEE] dark:border-[#27332A] rounded-[26px] overflow-hidden hover:shadow-2xl hover:scale-[1.02] transition-all duration-300"
             >
-              <div className="relative h-52 overflow-hidden">
+              <div className="relative h-52 overflow-hidden bg-[#F0F2F1] dark:bg-[#202922]">
                 <img
                   src={dish.image}
                   alt={dish.name}
+                  loading="lazy"
+                  decoding="async"
+                  width={350}
+                  height={208}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
@@ -401,8 +415,16 @@ const RestaurantsSection = () => {
               to="/login"
               className="group block bg-white dark:bg-[#181F1A] border border-[#EEEEEE] dark:border-[#27332A] rounded-[26px] overflow-hidden hover:shadow-2xl hover:scale-[1.02] transition-all duration-300"
             >
-              <div className="relative h-44 overflow-hidden">
-                <img src={r.image} alt={r.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <div className="relative h-44 overflow-hidden bg-[#F0F2F1] dark:bg-[#202922]">
+                <img
+                  src={r.image}
+                  alt={r.name}
+                  loading="lazy"
+                  decoding="async"
+                  width={320}
+                  height={176}
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#079B48] text-white text-[11px] font-extrabold">
                   {r.tag}

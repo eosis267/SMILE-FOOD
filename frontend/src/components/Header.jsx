@@ -115,10 +115,14 @@ export const Header = () => {
             onClick={() => setIsProfileOpen(prev => !prev)}
             className="flex items-center gap-3 p-1.5 pr-2.5 rounded-full hover:bg-[#F5F6F5] dark:hover:bg-[#202922] transition-colors"
           >
-            <div className="w-10 h-10 rounded-full ring-2 ring-[#079B48] overflow-hidden bg-cover bg-center shadow-sm">
+            <div className="w-10 h-10 rounded-full ring-2 ring-[#079B48] overflow-hidden bg-[#F0F2F1] dark:bg-[#202922] shadow-sm">
               <img
                 src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&h=120&fit=crop&crop=faces"
                 alt="Avatar"
+                loading="lazy"
+                decoding="async"
+                width={40}
+                height={40}
                 className="w-full h-full object-cover"
               />
             </div>

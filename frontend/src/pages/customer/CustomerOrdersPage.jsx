@@ -141,7 +141,11 @@ export const CustomerOrdersPage = () => {
                   <img
                     src={FALLBACK_IMAGE}
                     alt={order.restaurant?.name || 'Restaurant'}
-                    className="w-16 h-16 rounded-[14px] object-cover shrink-0"
+                    loading="lazy"
+                    decoding="async"
+                    width={64}
+                    height={64}
+                    className="w-16 h-16 rounded-[14px] object-cover shrink-0 bg-[#F0F2F1] dark:bg-[#202922]"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-1">

@@ -94,11 +94,16 @@ export const CustomerCartPage = () => {
     setIsEditingAddress(false);
   };
 
-  // Canonical calculations
-  const foodSubtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const deliveryFee = foodSubtotal > 0 ? 4.50 : 0.00;
-  const serviceFee = foodSubtotal > 0 ? 2.00 : 0.00;
-  const grandTotal = foodSubtotal + deliveryFee + serviceFee;
+  // Fixed-precision kobo calculations (never floating point)
+  const foodSubtotalKobo = cart.reduce((sum, item) => sum + Math.round((Number(item.price) || 0) * 100) * Number(item.quantity || 1), 0);
+  const deliveryFeeKobo = foodSubtotalKobo > 0 ? 450 : 0;
+  const serviceFeeKobo = foodSubtotalKobo > 0 ? 200 : 0;
+  const grandTotalKobo = foodSubtotalKobo + deliveryFeeKobo + serviceFeeKobo;
+
+  const foodSubtotal = foodSubtotalKobo / 100;
+  const deliveryFee = deliveryFeeKobo / 100;
+  const serviceFee = serviceFeeKobo / 100;
+  const grandTotal = grandTotalKobo / 100;
 
   // Checkout with Server-side Cart & Order Validation
   const handlePlaceOrder = async () => {
@@ -230,7 +235,15 @@ export const CustomerCartPage = () => {
                 {cart.map(item => (
                   <div key={item.id} className="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                     <div className="flex items-center gap-3">
-                      <img src={item.image} alt={item.name} className="w-14 h-14 rounded-2xl object-cover bg-gray-100" />
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        loading="lazy"
+                        decoding="async"
+                        width={56}
+                        height={56}
+                        className="w-14 h-14 rounded-2xl object-cover bg-[#F0F2F1] dark:bg-[#202922]"
+                      />
                       <div>
                         <h4 className="font-bold text-[14px] text-[#171917] dark:text-[#F0F5F2]">{item.name}</h4>
                         <p className="text-[12px] text-[#777D79]">{item.restaurant}</p>

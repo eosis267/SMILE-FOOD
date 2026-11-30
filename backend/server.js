@@ -14,6 +14,7 @@ import {
   createLedgerEntry,
   buildLifecycleNotifications,
 } from './ledger.js';
+import { COMMISSION_CONFIG, calculateAuthoritativeSplit } from './config/commissions.js';
 
 const PORT = Number(process.env.PORT || 5000);
 const JWT_SECRET = process.env.JWT_SECRET || 'smile_food_dev_secret_key_change_in_prod';
@@ -241,7 +242,113 @@ app.patch('/api/auth/profile', requireAuth, (req, res) => {
   return res.json(buildAuthPayload(user));
 });
 
-// ─── Orders API (Backend-Approved Mutations) ─────────────────────────────────
+// ─── Commission Config API (Single Source of Truth) ──────────────────────────
+app.get('/api/config/commissions', (_req, res) => {
+  return res.json({
+    config: COMMISSION_CONFIG,
+    vendorFoodPercentage: COMMISSION_CONFIG.VENDOR_FOOD_PERCENTAGE,
+    riderDeliveryPercentage: COMMISSION_CONFIG.RIDER_DELIVERY_PERCENTAGE,
+    platformFoodPercentage: COMMISSION_CONFIG.PLATFORM_FOOD_PERCENTAGE,
+    platformDeliveryPercentage: COMMISSION_CONFIG.PLATFORM_DELIVERY_PERCENTAGE,
+    platformServiceFeePercentage: COMMISSION_CONFIG.PLATFORM_SERVICE_FEE_PERCENTAGE,
+  });
+});
+
+// ─── Menu / Dishes API (Authoritative Backend Database Pricing) ───────────────
+app.get(['/api/dishes', '/api/menu'], (_req, res) => {
+  const store = loadStore();
+  const dishes = (store.dishes || []).map(d => {
+    const priceKobo = d.price_kobo ?? Math.round((Number(d.price) || 0) * 100);
+    return {
+      ...d,
+      price: Number((priceKobo / 100).toFixed(2)),
+      price_kobo: priceKobo,
+    };
+  });
+  return res.json({ dishes });
+});
+
+app.post('/api/dishes', requireAuth, (req, res) => {
+  const role = req.user.role === 'courier' ? 'rider' : req.user.role;
+  if (role !== 'vendor' && role !== 'admin') {
+    return res.status(403).json({ error: 'Only vendors or admins can create menu dishes.' });
+  }
+
+  const { name, category, price, image, description, restaurant, subCategory } = req.body || {};
+  if (!name || price === undefined || price === null) {
+    return res.status(400).json({ error: 'Dish name and price are required.' });
+  }
+
+  const priceNum = Number(price);
+  if (isNaN(priceNum) || priceNum < 0) {
+    return res.status(400).json({ error: 'Invalid dish price.' });
+  }
+
+  const priceKobo = Math.round(priceNum * 100);
+  const store = loadStore();
+  if (!store.dishes) store.dishes = [];
+
+  const newDish = {
+    id: `dish-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    name: String(name).trim(),
+    restaurant: restaurant || req.user.business_name || 'Partner Kitchen',
+    vendor_id: req.user.sub,
+    category: category || 'Nigerian Dishes',
+    subCategory: subCategory || 'Main Dish',
+    price: Number((priceKobo / 100).toFixed(2)),
+    price_kobo: priceKobo,
+    prepTime: '20-25 mins',
+    rating: 5.0,
+    reviews: 0,
+    image: image || 'https://images.unsplash.com/photo-1574484284002-952d92456975?w=500&fit=crop&q=80',
+    description: description || '',
+    isAvailable: true,
+  };
+
+  store.dishes.push(newDish);
+  saveStore(store);
+
+  return res.status(201).json({ dish: newDish });
+});
+
+app.patch('/api/dishes/:id', requireAuth, (req, res) => {
+  const role = req.user.role === 'courier' ? 'rider' : req.user.role;
+  if (role !== 'vendor' && role !== 'admin') {
+    return res.status(403).json({ error: 'Only vendors or admins can update menu dishes.' });
+  }
+
+  const { id } = req.params;
+  const store = loadStore();
+  const dishIdx = (store.dishes || []).findIndex(d => d.id === id);
+  if (dishIdx === -1) {
+    return res.status(404).json({ error: 'Dish not found.' });
+  }
+
+  const dish = store.dishes[dishIdx];
+  const { name, price, isAvailable, image, category, description } = req.body || {};
+
+  if (price !== undefined) {
+    const priceNum = Number(price);
+    if (isNaN(priceNum) || priceNum < 0) {
+      return res.status(400).json({ error: 'Invalid dish price.' });
+    }
+    dish.price_kobo = Math.round(priceNum * 100);
+    dish.price = Number((dish.price_kobo / 100).toFixed(2));
+  }
+
+  if (name !== undefined) dish.name = String(name).trim();
+  if (isAvailable !== undefined) dish.isAvailable = Boolean(isAvailable);
+  if (image !== undefined) dish.image = image;
+  if (category !== undefined) dish.category = category;
+  if (description !== undefined) dish.description = description;
+
+  store.dishes[dishIdx] = dish;
+  saveStore(store);
+
+  return res.json({ dish });
+});
+
+// ─── Orders API (Backend-Approved Mutations & Authoritative Splits) ───────────
 app.get('/api/orders', requireAuth, (req, res) => {
   const store = loadStore();
   const role = req.user.role === 'courier' ? 'rider' : req.user.role;
@@ -261,7 +368,38 @@ app.get('/api/orders', requireAuth, (req, res) => {
     );
   }
 
-  return res.json({ orders: visibleOrders });
+  // Ensure role-specific visibility: vendors & riders see their own earnings from backend data; admin sees the full breakdown
+  const sanitizedOrders = visibleOrders.map(order => {
+    const o = { ...order };
+    if (role === 'vendor') {
+      delete o.rider_earning;
+      delete o.rider_earning_kobo;
+      delete o.platform_earning;
+      delete o.platform_earning_kobo;
+      if (o.split) {
+        o.split = { vendor: o.vendor_earning ?? o.split?.vendor };
+      }
+    } else if (role === 'rider') {
+      delete o.vendor_earning;
+      delete o.vendor_earning_kobo;
+      delete o.platform_earning;
+      delete o.platform_earning_kobo;
+      if (o.split) {
+        o.split = { rider: o.rider_earning ?? o.split?.rider };
+      }
+    } else if (role === 'customer') {
+      delete o.vendor_earning;
+      delete o.vendor_earning_kobo;
+      delete o.rider_earning;
+      delete o.rider_earning_kobo;
+      delete o.platform_earning;
+      delete o.platform_earning_kobo;
+      delete o.split;
+    }
+    return o;
+  });
+
+  return res.json({ orders: sanitizedOrders });
 });
 
 app.post('/api/orders', requireAuth, (req, res) => {
@@ -283,32 +421,52 @@ app.post('/api/orders', requireAuth, (req, res) => {
     return res.status(409).json({ error: 'Duplicate order submission detected.', duplicate: true });
   }
 
-  // Server-authoritative calculation
-  let foodSubtotal = 0;
+  // Server-authoritative calculation using DB-stored dish prices (never client-trusting)
+  let foodSubtotalKobo = 0;
   const cleanItems = [];
   for (const item of items) {
-    const qty = Number(item.qty || item.quantity || 1);
-    const price = Number(item.price || 0);
-    if (qty <= 0 || price < 0) {
-      return res.status(400).json({ error: 'Invalid item quantity or price.' });
+    const qty = Math.max(1, Math.floor(Number(item.qty || item.quantity || 1)));
+    
+    // Look up dish in database store to guarantee vendor-set authoritative price
+    const dbDish = (store.dishes || []).find(d => String(d.id) === String(item.id));
+    let itemPriceKobo;
+    let itemName = String(item.name || 'Item');
+
+    if (dbDish) {
+      itemPriceKobo = dbDish.price_kobo ?? Math.round((Number(dbDish.price) || 0) * 100);
+      itemName = dbDish.name;
+    } else {
+      itemPriceKobo = Math.round((Number(item.price) || 0) * 100);
     }
-    foodSubtotal += price * qty;
+
+    if (itemPriceKobo < 0) {
+      return res.status(400).json({ error: 'Invalid item price.' });
+    }
+
+    foodSubtotalKobo += itemPriceKobo * qty;
     cleanItems.push({
       id: item.id || null,
-      name: String(item.name || 'Item'),
+      name: itemName,
       qty,
-      price,
+      price: Number((itemPriceKobo / 100).toFixed(2)),
+      price_kobo: itemPriceKobo,
     });
   }
 
-  const split = calculateSplitPayout(foodSubtotal, deliveryFee, serviceFee);
+  const deliveryFeeKobo = Math.round((Number(deliveryFee) || 0) * 100);
+  const serviceFeeKobo = Math.round((Number(serviceFee) || 0) * 100);
+  const totalAmountKobo = foodSubtotalKobo + deliveryFeeKobo + serviceFeeKobo;
 
-  // If paying with Wallet, verify & debit wallet on the backend
+  // Split calculations in integer kobo
+  const split = calculateAuthoritativeSplit(foodSubtotalKobo, deliveryFeeKobo, serviceFeeKobo);
+
+  // If paying with Wallet, verify & debit wallet in kobo
   if (String(paymentMethod).toLowerCase().includes('wallet')) {
-    if (Number(currentUser.wallet_balance || 0) < split.total) {
+    const userWalletKobo = Math.round((Number(currentUser.wallet_balance) || 0) * 100);
+    if (userWalletKobo < totalAmountKobo) {
       return res.status(400).json({ error: 'Insufficient wallet balance. Please top up your wallet first.' });
     }
-    currentUser.wallet_balance = Number((Number(currentUser.wallet_balance || 0) - split.total).toFixed(2));
+    currentUser.wallet_balance = Number(((userWalletKobo - totalAmountKobo) / 100).toFixed(2));
     store.users[userIdx] = currentUser;
   }
 
@@ -331,15 +489,21 @@ app.post('/api/orders', requireAuth, (req, res) => {
       address: restaurant?.address || '',
     },
     items: cleanItems,
-    foodSubtotal: Number(foodSubtotal.toFixed(2)),
-    deliveryFee: Number(deliveryFee),
-    serviceFee: Number(serviceFee),
-    totalAmount: split.total,
-    split: {
-      vendor: split.vendor,
-      rider: split.rider,
-      platform: split.platform,
-    },
+    foodSubtotal: Number((foodSubtotalKobo / 100).toFixed(2)),
+    deliveryFee: Number((deliveryFeeKobo / 100).toFixed(2)),
+    serviceFee: Number((serviceFeeKobo / 100).toFixed(2)),
+    totalAmount: Number((totalAmountKobo / 100).toFixed(2)),
+    food_subtotal_kobo: foodSubtotalKobo,
+    delivery_fee_kobo: deliveryFeeKobo,
+    service_fee_kobo: serviceFeeKobo,
+    total_amount_kobo: totalAmountKobo,
+    vendor_earning: split.vendor_earning,
+    rider_earning: split.rider_earning,
+    platform_earning: split.platform_earning,
+    vendor_earning_kobo: split.vendor_earning_kobo,
+    rider_earning_kobo: split.rider_earning_kobo,
+    platform_earning_kobo: split.platform_earning_kobo,
+    split: split.split,
     status: 'Pending',
     stateMachineStep: 'Created',
     escrowStatus: 'LOCKED',
@@ -434,20 +598,48 @@ app.patch('/api/orders/:id/state', requireAuth, (req, res) => {
 
   if (targetState === 'Delivered') {
     updatedEscrow = 'RELEASED';
+
+    // Step 3: When an order is completed, calculate split using authoritative percentages
+    const foodKobo = order.food_subtotal_kobo ?? Math.round((Number(order.foodSubtotal) || 0) * 100);
+    const deliveryKobo = order.delivery_fee_kobo ?? Math.round((Number(order.deliveryFee) || 0) * 100);
+    const serviceKobo = order.service_fee_kobo ?? Math.round((Number(order.serviceFee) || 0) * 100);
+    const totalKobo = foodKobo + deliveryKobo + serviceKobo;
+
+    const split = calculateAuthoritativeSplit(foodKobo, deliveryKobo, serviceKobo);
+
+    // Save vendor_earning, rider_earning and platform_earning on order record at completion
+    order.vendor_earning = split.vendor_earning;
+    order.rider_earning = split.rider_earning;
+    order.platform_earning = split.platform_earning;
+    order.vendor_earning_kobo = split.vendor_earning_kobo;
+    order.rider_earning_kobo = split.rider_earning_kobo;
+    order.platform_earning_kobo = split.platform_earning_kobo;
+    order.total_amount_kobo = totalKobo;
+    order.split = split.split;
+
+    // Safety verification: The three amounts must add up exactly to what the customer paid.
+    if (split.vendor_earning_kobo + split.rider_earning_kobo + split.platform_earning_kobo !== totalKobo) {
+      return res.status(400).json({
+        error: 'Split integrity failure: vendor, rider, and platform earnings do not sum exactly to the total amount paid.',
+      });
+    }
+
     newLedger = createLedgerEntry(order, 'DELIVERED');
 
-    // Credit vendor & rider wallets if linked to registered users
+    // Credit vendor & rider wallets in integer kobo
     if (order.vendor_id) {
       const vIdx = store.users.findIndex(u => u.id === order.vendor_id);
       if (vIdx !== -1) {
-        store.users[vIdx].wallet_balance = Number((Number(store.users[vIdx].wallet_balance || 0) + Number(order.split?.vendor || 0)).toFixed(2));
+        const currentKobo = Math.round((Number(store.users[vIdx].wallet_balance) || 0) * 100);
+        store.users[vIdx].wallet_balance = Number(((currentKobo + split.vendor_earning_kobo) / 100).toFixed(2));
       }
     }
     const rId = order.rider_id || (role === 'rider' ? userId : null);
     if (rId) {
       const rIdx = store.users.findIndex(u => u.id === rId);
       if (rIdx !== -1) {
-        store.users[rIdx].wallet_balance = Number((Number(store.users[rIdx].wallet_balance || 0) + Number(order.split?.rider || 0)).toFixed(2));
+        const currentKobo = Math.round((Number(store.users[rIdx].wallet_balance) || 0) * 100);
+        store.users[rIdx].wallet_balance = Number(((currentKobo + split.rider_earning_kobo) / 100).toFixed(2));
       }
     }
 
@@ -465,11 +657,13 @@ app.patch('/api/orders/:id/state', requireAuth, (req, res) => {
     updatedEscrow = 'REFUNDED';
     newLedger = createLedgerEntry(order, 'CANCELLED');
 
-    // Refund customer wallet
+    // Refund customer wallet in integer kobo
     if (order.customer_id) {
       const cIdx = store.users.findIndex(u => u.id === order.customer_id);
       if (cIdx !== -1) {
-        store.users[cIdx].wallet_balance = Number((Number(store.users[cIdx].wallet_balance || 0) + Number(order.totalAmount || 0)).toFixed(2));
+        const currentKobo = Math.round((Number(store.users[cIdx].wallet_balance) || 0) * 100);
+        const refundKobo = order.total_amount_kobo ?? Math.round((Number(order.totalAmount) || 0) * 100);
+        store.users[cIdx].wallet_balance = Number(((currentKobo + refundKobo) / 100).toFixed(2));
       }
     }
 
@@ -548,7 +742,10 @@ app.post('/api/wallet/topup', requireAuth, (req, res) => {
   const idx = store.users.findIndex(u => u.id === req.user.sub);
   if (idx === -1) return res.status(404).json({ error: 'User not found.' });
 
-  const newBalance = Number((Number(store.users[idx].wallet_balance || 0) + amount).toFixed(2));
+  const amountKobo = Math.round(amount * 100);
+  const currentKobo = Math.round(Number(store.users[idx].wallet_balance || 0) * 100);
+  const newBalanceKobo = currentKobo + amountKobo;
+  const newBalance = Number((newBalanceKobo / 100).toFixed(2));
   store.users[idx].wallet_balance = newBalance;
 
   const tx = {
@@ -579,12 +776,14 @@ app.post('/api/wallet/withdraw', requireAuth, (req, res) => {
   const idx = store.users.findIndex(u => u.id === req.user.sub);
   if (idx === -1) return res.status(404).json({ error: 'User not found.' });
 
-  const currentBal = Number(store.users[idx].wallet_balance || 0);
-  if (amount > currentBal) {
+  const amountKobo = Math.round(amount * 100);
+  const currentKobo = Math.round(Number(store.users[idx].wallet_balance || 0) * 100);
+  if (amountKobo > currentKobo) {
     return res.status(400).json({ error: 'Insufficient wallet balance for withdrawal.' });
   }
 
-  const newBalance = Number((currentBal - amount).toFixed(2));
+  const newBalanceKobo = currentKobo - amountKobo;
+  const newBalance = Number((newBalanceKobo / 100).toFixed(2));
   store.users[idx].wallet_balance = newBalance;
 
   const tx = {

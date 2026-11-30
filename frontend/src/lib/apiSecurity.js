@@ -202,7 +202,7 @@ export const sanitizeOrderResponse = (order, requesterRole = 'admin', _requester
         name: item.name,
         quantity: item.qty || item.quantity || 1,
       })),
-      vendorPayout: order.split?.vendor ?? (order.foodSubtotal ? order.foodSubtotal * 0.85 : 0),
+      vendorPayout: order.vendor_earning ?? order.split?.vendor ?? (order.foodSubtotal ? Number((order.foodSubtotal * 0.85).toFixed(2)) : 0),
       cancelReason: order.cancelReason || null,
     };
   }
@@ -220,7 +220,7 @@ export const sanitizeOrderResponse = (order, requesterRole = 'admin', _requester
       customerName: order.customer?.name || '',
       customerPhoneMasked: maskPhoneNumber(order.customer?.phone || ''),
       deliveryAddress: order.customer?.address || '',
-      riderPayout: order.split?.rider ?? (order.deliveryFee ? order.deliveryFee * 0.85 : 0),
+      riderPayout: order.rider_earning ?? order.split?.rider ?? (order.deliveryFee ? Number((order.deliveryFee * 0.85).toFixed(2)) : 0),
       date: order.date || order.timestamp || 'Recent',
     };
   }

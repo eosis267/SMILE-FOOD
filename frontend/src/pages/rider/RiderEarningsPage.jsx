@@ -8,7 +8,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const RiderEarningsPage = () => {
   const { showToast, orders, transactions, withdrawFromWallet } = useApp();
-  const { user } = useAuth();
+  const { profile: user } = useAuth();
 
   // Delivered orders assigned to this rider
   const riderOrders = orders.filter(o =>
@@ -23,15 +23,15 @@ export const RiderEarningsPage = () => {
   const walletBalance = user?.wallet_balance ?? 0;
   const totalDeliveries = riderOrders.length;
 
-  // Earnings breakdown from real orders
-  const baseDeliveryPay = riderOrders.reduce((s, o) => s + (o.riderPayout || (o.total * 0.10) || 0), 0);
+  // Earnings breakdown from backend order data
+  const baseDeliveryPay = riderOrders.reduce((s, o) => s + Number(o.rider_earning ?? o.riderPayout ?? o.split?.rider ?? 0), 0);
 
   const earningsBreakdown = [
-    { label: 'Base Delivery Pay (10% escrow)', amount: baseDeliveryPay, color: '#079B48' },
+    { label: 'Delivery Fee Payout (85% delivery)', amount: baseDeliveryPay, color: '#079B48' },
     { label: 'Customer Tips', amount: 0, color: '#F28C00' },
     { label: 'Surge / Peak Bonus', amount: 0, color: '#087F3C' },
     { label: 'Weekend Bonus', amount: 0, color: '#D5F28A' },
-  ].filter(item => item.amount > 0 || item.label === 'Base Delivery Pay (10% escrow)');
+  ].filter(item => item.amount > 0 || item.label.includes('Delivery Fee Payout'));
 
   const totalEarnings = earningsBreakdown.reduce((s, d) => s + d.amount, 0);
 
@@ -44,7 +44,7 @@ export const RiderEarningsPage = () => {
       const d = new Date(o.updatedAt || o.updated_at || o.createdAt || o.created_at);
       return d.toDateString() === target.toDateString();
     });
-    const amount = dayOrders.reduce((s, o) => s + (o.riderPayout || (o.total * 0.10) || 0), 0);
+    const amount = dayOrders.reduce((s, o) => s + Number(o.rider_earning ?? o.riderPayout ?? o.split?.rider ?? 0), 0);
     return { day, amount, deliveries: dayOrders.length };
   });
 

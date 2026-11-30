@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { INITIAL_KPIS } from '../data/mockData';
+import { EXPANDED_FOOD_CATALOGUE } from '../data/foodCatalogue';
 import { exportOrdersPDF } from '../data/ledgerService';
 import apiClient from '../lib/apiClient';
 import {
@@ -83,6 +84,53 @@ export const AppProvider = ({ children }) => {
   const [ledgerEntries, setLedgerEntries] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [allNotifications, setAllNotifications] = useState([]);
+  const [dishes, setDishes] = useState(EXPANDED_FOOD_CATALOGUE);
+
+  // Fetch authoritative dishes/menu from backend database
+  const fetchDishes = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/dishes');
+      if (Array.isArray(res.data?.dishes) && res.data.dishes.length > 0) {
+        setDishes(res.data.dishes);
+      }
+    } catch {
+      // Fallback to initial catalogue if backend not reachable
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDishes();
+  }, [fetchDishes]);
+
+  const addDish = async (dishData) => {
+    try {
+      const res = await apiClient.post('/dishes', dishData);
+      if (res.data?.dish) {
+        setDishes(prev => [res.data.dish, ...prev]);
+        showToast(`"${res.data.dish.name}" added to menu!`, 'success');
+        return { success: true, dish: res.data.dish };
+      }
+    } catch (err) {
+      const msg = err.response?.data?.error || 'Failed to add dish.';
+      showToast(msg, 'error');
+      return { success: false, error: msg };
+    }
+  };
+
+  const updateDish = async (id, dishData) => {
+    try {
+      const res = await apiClient.patch(`/dishes/${id}`, dishData);
+      if (res.data?.dish) {
+        setDishes(prev => prev.map(d => d.id === id ? res.data.dish : d));
+        showToast('Dish updated successfully!', 'success');
+        return { success: true, dish: res.data.dish };
+      }
+    } catch (err) {
+      const msg = err.response?.data?.error || 'Failed to update dish.';
+      showToast(msg, 'error');
+      return { success: false, error: msg };
+    }
+  };
 
   // Fetch initial state from Backend whenever authenticated session changes
   const refreshBackendData = useCallback(async () => {
@@ -460,6 +508,10 @@ export const AppProvider = ({ children }) => {
         topUpWallet,
         withdrawFromWallet,
         refreshBackendData,
+        dishes,
+        fetchDishes,
+        addDish,
+        updateDish,
       }}
     >
       {children}

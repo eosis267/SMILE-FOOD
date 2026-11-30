@@ -16,13 +16,13 @@ export const RiderDashboard = () => {
   const isPickedUp = activeOrder?.stateMachineStep === 'Dispatched';
 
   const totalRiderEarnings = completedDeliveries.reduce(
-    (sum, o) => sum + Number(o.split?.rider || o.deliveryFee || 4.00),
+    (sum, o) => sum + Number(o.rider_earning ?? o.split?.rider ?? o.deliveryFee ?? 0),
     0
   );
 
   const todaysStats = [
     { label: 'Deliveries Done', value: String(completedDeliveries.length), icon: 'check-circle', color: '#079B48', bg: '#EAF8D8' },
-    { label: "Today's Earnings", value: `₦${(totalRiderEarnings * 100).toLocaleString()}`, icon: 'wallet', color: '#087F3C', bg: '#D5F8E0' },
+    { label: "Today's Earnings", value: `₦${totalRiderEarnings.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`, icon: 'wallet', color: '#087F3C', bg: '#D5F8E0' },
     { label: 'Ready Pickups', value: String(availablePickups.length), icon: 'package', color: '#E6B83E', bg: '#FEF5E7' },
     { label: 'In Transit', value: String(activeDeliveries.length), icon: 'scooter', color: '#079B48', bg: '#EAF8D8' },
   ];
@@ -95,7 +95,7 @@ export const RiderDashboard = () => {
             <div className="text-right shrink-0">
               <p className="text-[11px] text-white/70 mb-0.5">Payout</p>
               <p className="text-[22px] font-extrabold font-['Outfit']">
-                ₦{(Number(activeOrder.split?.rider || activeOrder.deliveryFee || 4.50) * 100).toLocaleString()}
+                ₦{Number(activeOrder.rider_earning ?? activeOrder.split?.rider ?? activeOrder.deliveryFee ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
               </p>
             </div>
           </div>
@@ -183,7 +183,7 @@ export const RiderDashboard = () => {
               </div>
               <div className="text-right shrink-0">
                 <p className="text-[14px] font-extrabold text-[#149B57]">
-                  +₦{(Number(delivery.split?.rider || delivery.deliveryFee || 4.00) * 100).toLocaleString()}
+                  +₦{Number(delivery.rider_earning ?? delivery.split?.rider ?? delivery.deliveryFee ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                 </p>
                 <p className="text-[11px] text-[#AAAAAA]">{delivery.timestamp}</p>
               </div>

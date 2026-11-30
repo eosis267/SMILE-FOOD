@@ -8,7 +8,7 @@ import { EXPANDED_FOOD_CATALOGUE, FOOD_CATEGORIES } from '../../data/foodCatalog
 export const DISHES_CATALOG = EXPANDED_FOOD_CATALOGUE;
 
 export const CustomerExplorePage = () => {
-  const { showToast } = useApp();
+  const { showToast, dishes } = useApp();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [cart, setCart] = useState(() => {
@@ -20,8 +20,9 @@ export const CustomerExplorePage = () => {
   });
 
   const categories = FOOD_CATEGORIES;
+  const menuDishes = dishes && dishes.length > 0 ? dishes : EXPANDED_FOOD_CATALOGUE;
 
-  const filteredDishes = EXPANDED_FOOD_CATALOGUE.filter(dish => {
+  const filteredDishes = menuDishes.filter(dish => {
     const matchesCat = selectedCategory === 'All' || dish.category === selectedCategory;
     const matchesSearch = dish.name.toLowerCase().includes(search.toLowerCase()) || 
                           dish.restaurant.toLowerCase().includes(search.toLowerCase()) ||
@@ -116,10 +117,14 @@ export const CustomerExplorePage = () => {
           >
             <div>
               {/* Image Container with Badges */}
-              <div className="relative h-48 overflow-hidden bg-gray-100 dark:bg-gray-800">
+              <div className="relative h-48 overflow-hidden bg-[#F0F2F1] dark:bg-[#202922]">
                 <img
                   src={dish.image}
                   alt={dish.name}
+                  loading="lazy"
+                  decoding="async"
+                  width={320}
+                  height={192}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/90 dark:bg-[#181F1A]/90 backdrop-blur-xs text-[11px] font-bold text-[#079B48] shadow-xs">

@@ -1,3 +1,5 @@
+import { COMMISSION_CONFIG, calculateAuthoritativeSplit } from './config/commissions.js';
+
 export const VALID_TRANSITIONS = {
   Created: ['Pending_Confirmation', 'Accepted', 'Cancelled'],
   Pending_Confirmation: ['Accepted', 'Cancelled'],
@@ -27,14 +29,10 @@ export function mapStepToStatus(step) {
 }
 
 export function calculateSplitPayout(foodSubtotal, deliveryFee, serviceFee) {
-  const food = Number(foodSubtotal) || 0;
-  const delivery = Number(deliveryFee) || 0;
-  const service = Number(serviceFee) || 0;
-  const vendor = Number((food * 0.85).toFixed(2));
-  const rider = Number((delivery * 0.85).toFixed(2));
-  const total = Number((food + delivery + service).toFixed(2));
-  const platform = Number((total - vendor - rider).toFixed(2));
-  return { vendor, rider, platform, total };
+  const foodKobo = Math.round((Number(foodSubtotal) || 0) * 100);
+  const deliveryKobo = Math.round((Number(deliveryFee) || 0) * 100);
+  const serviceKobo = Math.round((Number(serviceFee) || 0) * 100);
+  return calculateAuthoritativeSplit(foodKobo, deliveryKobo, serviceKobo);
 }
 
 export function createLedgerEntry(order, eventType) {

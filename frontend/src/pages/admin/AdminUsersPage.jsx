@@ -2,14 +2,12 @@ import React, { useState, useEffect } from 'react';
 import IconsaxIcon from '../../components/IconsaxIcon';
 import BackButton from '../../components/BackButton';
 import { useApp } from '../../context/AppContext';
-import { useAuth } from '../../context/AuthContext';
-import { ROLES } from '../../context/AuthContext';
+import { useAuth, ROLES } from '../../context/AuthContext';
 import apiClient from '../../lib/apiClient';
-import { apiClient } from '../../lib/apiClient';
 
 export const AdminUsersPage = () => {
   const { showToast } = useApp();
-  const { user: currentUser } = useAuth();
+  const { profile: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');

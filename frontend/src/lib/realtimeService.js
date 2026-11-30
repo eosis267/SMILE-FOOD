@@ -1,5 +1,5 @@
 import { io } from 'socket.io-client';
-import { SOCKET_URL } from './apiClient';
+import { SOCKET_URL } from './apiClient.js';
 
 /**
  * SMILE FOOD — Real-Time Transport & Room Synchronization Service

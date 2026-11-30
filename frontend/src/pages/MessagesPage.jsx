@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 
 export const MessagesPage = () => {
   const { showToast } = useApp();
-  const { user } = useAuth();
+  const { profile: user } = useAuth();
   const [chats, setChats] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
   const [inputText, setInputText] = useState('');

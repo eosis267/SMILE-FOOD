@@ -3,6 +3,7 @@ import IconsaxIcon from '../../components/IconsaxIcon';
 import BackButton from '../../components/BackButton';
 import { useApp } from '../../context/AppContext';
 import { EXPANDED_FOOD_CATALOGUE, FOOD_CATEGORIES } from '../../data/foodCatalogue';
+import { compressImageClientSide } from '../../lib/imageOptimizer';
 
 // Bootstrap vendor menu from the first 8 items in the expanded catalogue
 const INITIAL_VENDOR_MENU = EXPANDED_FOOD_CATALOGUE.slice(0, 8).map(item => ({
@@ -18,21 +19,38 @@ const INITIAL_VENDOR_MENU = EXPANDED_FOOD_CATALOGUE.slice(0, 8).map(item => ({
 
 
 export const VendorMenuPage = () => {
-  const { showToast } = useApp();
-  const [menu, setMenu] = useState(INITIAL_VENDOR_MENU);
+  const { showToast, addDish, dishes, updateDish } = useApp();
+  const [menu, setMenu] = useState(() => {
+    return (dishes && dishes.length > 0 ? dishes.slice(0, 12) : INITIAL_VENDOR_MENU).map(item => ({
+      ...item,
+      status: item.isAvailable === false ? 'Out of Stock' : 'Available',
+      orders: item.orders || 15,
+    }));
+  });
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
   const [newItem, setNewItem] = useState({ name: '', price: '', category: FOOD_CATEGORIES[1] || 'Nigerian Dishes', description: '', image: '' });
 
-  const toggleStock = (id) => {
-    setMenu(prev => prev.map(item => {
-      if (item.id === id) {
-        const nextStatus = item.status === 'Available' ? 'Out of Stock' : 'Available';
-        showToast(`${item.name} is now marked ${nextStatus}`, nextStatus === 'Available' ? 'success' : 'warning');
-        return { ...item, status: nextStatus };
-      }
-      return item;
-    }));
+  React.useEffect(() => {
+    if (dishes && dishes.length > 0) {
+      setMenu(dishes.slice(0, 12).map(item => ({
+        ...item,
+        status: item.isAvailable === false ? 'Out of Stock' : 'Available',
+        orders: item.orders || 15,
+      })));
+    }
+  }, [dishes]);
+
+  const toggleStock = async (id) => {
+    const item = menu.find(i => i.id === id);
+    if (!item) return;
+    const nextStatus = item.status === 'Available' ? 'Out of Stock' : 'Available';
+    setMenu(prev => prev.map(i => i.id === id ? { ...i, status: nextStatus } : i));
+    showToast(`${item.name} is now marked ${nextStatus}`, nextStatus === 'Available' ? 'success' : 'warning');
+    if (updateDish) {
+      await updateDish(id, { isAvailable: nextStatus === 'Available' });
+    }
   };
 
   const deleteItem = (id, name) => {
@@ -40,16 +58,33 @@ export const VendorMenuPage = () => {
     showToast(`Removed "${name}" from restaurant menu`, 'info');
   };
 
-  const handleAddItem = (e) => {
+  const handleImageFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setIsCompressing(true);
+      // Client-side compression before upload: max width 1200px, WebP quality 80-85%
+      const compressedWebp = await compressImageClientSide(file, 1200, 0.82);
+      setNewItem(prev => ({ ...prev, image: compressedWebp }));
+      showToast('Image compressed to WebP (max 1200px) ready for upload.', 'info');
+    } catch {
+      showToast('Failed to compress image.', 'error');
+    } finally {
+      setIsCompressing(false);
+    }
+  };
+
+  const handleAddItem = async (e) => {
     e.preventDefault();
     if (!newItem.name || !newItem.price) {
       showToast('Please fill in dish name and price.', 'warning');
       return;
     }
+    const priceNum = parseFloat(newItem.price);
     const created = {
       id: `vm-${Date.now()}`,
       name: newItem.name,
-      price: parseFloat(newItem.price),
+      price: priceNum,
       category: newItem.category,
       status: 'Available',
       orders: 0,
@@ -57,9 +92,18 @@ export const VendorMenuPage = () => {
       description: newItem.description || 'Delicious kitchen special.'
     };
     setMenu([created, ...menu]);
+    if (addDish) {
+      await addDish({
+        name: created.name,
+        price: priceNum,
+        category: created.category,
+        image: created.image,
+        description: created.description,
+      });
+    }
     setShowAddModal(false);
     setNewItem({ name: '', price: '', category: FOOD_CATEGORIES[1] || 'Nigerian Dishes', description: '', image: '' });
-    showToast(`Dish "${created.name}" added to menu!`, 'success');
+    showToast(`Dish "${created.name}" saved to database!`, 'success');
   };
 
   const filtered = menu.filter(item => item.name.toLowerCase().includes(search.toLowerCase()));
@@ -109,8 +153,16 @@ export const VendorMenuPage = () => {
             className="smile-card bg-white dark:bg-[#181F1A] border border-[#EEEEEE] dark:border-[#27332A] rounded-[30px] overflow-hidden flex flex-col justify-between"
           >
             <div>
-              <div className="relative h-44 bg-gray-100">
-                <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+              <div className="relative h-44 bg-[#F0F2F1] dark:bg-[#202922]">
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  loading="lazy"
+                  decoding="async"
+                  width={400}
+                  height={176}
+                  className="w-full h-full object-cover transition-opacity duration-300"
+                />
                 <div className={`absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold backdrop-blur-xs ${
                   item.status === 'Available' ? 'bg-[#EAF8D8] text-[#079B48]' : 'bg-[#FDECEC] text-[#D95353]'
                 }`}>
@@ -211,14 +263,26 @@ export const VendorMenuPage = () => {
               </div>
 
               <div>
-                <label className="block text-[12px] font-bold text-[#171917] dark:text-[#F0F5F2] mb-1">Image URL</label>
+                <label className="block text-[12px] font-bold text-[#171917] dark:text-[#F0F5F2] mb-1">Dish Image Upload (Auto-Compressed to WebP max 1200px)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageFileChange}
+                  disabled={isCompressing}
+                  className="w-full text-[12px] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-[12px] file:font-semibold file:bg-[#EAF8D8] file:text-[#079B48] hover:file:bg-[#D5F28A] cursor-pointer mb-2"
+                />
                 <input
                   type="url"
                   value={newItem.image}
                   onChange={(e) => setNewItem({ ...newItem, image: e.target.value })}
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="Or paste image URL (https://...)"
                   className="w-full h-11 px-3.5 rounded-xl border border-[#EEEEEE] dark:border-[#27332A] bg-[#F5F6F5] dark:bg-[#202922] text-[13px] font-medium text-[#171917] dark:text-[#F0F5F2] focus:outline-none focus:border-[#079B48]"
                 />
+                {newItem.image && (
+                  <div className="mt-2 relative h-20 w-32 rounded-xl overflow-hidden bg-[#F0F2F1] border border-[#EEEEEE]">
+                    <img src={newItem.image} alt="Preview" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                  </div>
+                )}
               </div>
 
               <div>

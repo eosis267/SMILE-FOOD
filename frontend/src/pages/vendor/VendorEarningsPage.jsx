@@ -8,7 +8,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const VendorEarningsPage = () => {
   const { showToast, orders, transactions, withdrawFromWallet } = useApp();
-  const { user } = useAuth();
+  const { profile: user } = useAuth();
 
   // Live orders for this vendor that are delivered
   const vendorOrders = orders.filter(o =>
@@ -34,7 +34,7 @@ export const VendorEarningsPage = () => {
     });
     return {
       day,
-      amount: dayOrders.reduce((s, o) => s + (o.vendorPayout || (o.total * 0.85) || 0), 0)
+      amount: dayOrders.reduce((s, o) => s + Number(o.vendor_earning ?? o.vendorPayout ?? o.split?.vendor ?? 0), 0)
     };
   });
 
@@ -53,17 +53,15 @@ export const VendorEarningsPage = () => {
       method: 'SMILE FOOD Escrow',
     }));
 
-  // Breakdown from orders
-  const grossRevenue = vendorOrders.reduce((s, o) => s + (o.total || 0), 0);
-  const platformCommission = grossRevenue * 0.15;
-  const riderPayout = grossRevenue * 0.10;
-  const netEarnings = grossRevenue * 0.75;
+  // Authoritative breakdown directly from backend order records
+  const totalFoodSales = vendorOrders.reduce((s, o) => s + Number(o.foodSubtotal || o.totalAmount || 0), 0);
+  const netEarnings = vendorOrders.reduce((s, o) => s + Number(o.vendor_earning ?? o.split?.vendor ?? 0), 0);
+  const platformCommission = Math.max(0, totalFoodSales - netEarnings);
 
   const breakdown = [
-    { label: 'Gross Revenue', value: grossRevenue, color: '#079B48' },
+    { label: 'Food Sales Volume', value: totalFoodSales, color: '#079B48' },
     { label: 'Platform Commission (15%)', value: -platformCommission, color: '#D95353' },
-    { label: 'Rider Payout (10%)', value: -riderPayout, color: '#F28C00' },
-    { label: 'Net Earnings', value: netEarnings, color: '#014C32' },
+    { label: 'Net Vendor Earnings (85%)', value: netEarnings, color: '#014C32' },
   ];
 
   const handleWithdraw = async () => {

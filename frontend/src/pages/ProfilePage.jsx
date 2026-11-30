@@ -4,6 +4,7 @@ import BackButton from '../components/BackButton';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { maskAccountNumber } from '../lib/apiSecurity';
+import { compressImageClientSide } from '../lib/imageOptimizer';
 
 export const ProfilePage = () => {
   const { showToast } = useApp();
@@ -16,6 +17,19 @@ export const ProfilePage = () => {
 
   // Bank Account Masking Toggle
   const [showFullBank, setShowFullBank] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+
+  const handleAvatarFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressedWebp = await compressImageClientSide(file, 1200, 0.82);
+      setAvatarPreview(compressedWebp);
+      showToast('Avatar compressed to WebP (max 1200px) and ready to save.', 'success');
+    } catch {
+      showToast('Failed to compress avatar.', 'error');
+    }
+  };
 
   // Persisted state baseline derived from verified auth context
   const persistedData = {
@@ -212,19 +226,27 @@ export const ProfilePage = () => {
       <div className="smile-card p-6 sm:p-7 bg-white dark:bg-[#181F1A] border border-[#EEEEEE] dark:border-[#27332A] rounded-[32px] flex flex-col sm:flex-row items-center gap-6">
         <div className="relative">
           <img
-            src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=160&h=160&fit=crop&crop=faces"
+            src={avatarPreview || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=160&h=160&fit=crop&crop=faces"}
             alt={persistedData.fullName}
-            className="w-24 h-24 rounded-full object-cover ring-4 ring-[#079B48]/30 shadow-md"
+            loading="lazy"
+            decoding="async"
+            width={96}
+            height={96}
+            className="w-24 h-24 rounded-full object-cover ring-4 ring-[#079B48]/30 shadow-md bg-[#F0F2F1] dark:bg-[#202922]"
           />
           {isEditing && (
-            <button 
-              type="button"
-              onClick={() => showToast('Avatar update will be applied upon saving profile.', 'info')}
+            <label 
               aria-label="Upload Avatar"
-              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#079B48] text-white flex items-center justify-center text-xs shadow-md hover:scale-105 transition-transform"
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#079B48] text-white flex items-center justify-center text-xs shadow-md hover:scale-105 transition-transform cursor-pointer"
             >
               <IconsaxIcon name="edit" size={14} color="#FFFFFF" />
-            </button>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarFileChange}
+                className="hidden"
+              />
+            </label>
           )}
         </div>
 

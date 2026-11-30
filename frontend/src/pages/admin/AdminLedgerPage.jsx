@@ -4,15 +4,14 @@ import BackButton from '../../components/BackButton';
 import { useApp } from '../../context/AppContext';
 
 export const AdminLedgerPage = () => {
-  const { showToast, ledgerEntries } = useApp();
+  const { showToast, ledgerEntries, orders } = useApp();
   const [filter, setFilter] = useState('ALL');
 
-  // All financial metrics derived from live ledger entries — zero when no orders
-  const escrowCredits = ledgerEntries.filter(e => e.account === 'ESCROW_HOLDING' && e.entry === 'CREDIT');
-  const totalVolume = escrowCredits.reduce((sum, e) => sum + (e.credit || 0), 0);
-  const platformCommission = totalVolume * 0.05;
-  const vendorPayouts = totalVolume * 0.85;
-  const riderCommissions = totalVolume * 0.10;
+  // Authoritative financial totals directly derived from backend order splits
+  const totalVolume = orders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+  const vendorPayouts = orders.reduce((sum, o) => sum + Number(o.vendor_earning ?? o.split?.vendor ?? 0), 0);
+  const riderCommissions = orders.reduce((sum, o) => sum + Number(o.rider_earning ?? o.split?.rider ?? 0), 0);
+  const platformCommission = orders.reduce((sum, o) => sum + Number(o.platform_earning ?? o.split?.platform ?? 0), 0);
 
   const filteredEntries = ledgerEntries.filter(e => {
     if (filter === 'ALL') return true;
@@ -53,7 +52,7 @@ export const AdminLedgerPage = () => {
             Financial Ledger & Income Management
           </h2>
           <p className="text-[13px] text-[#777D79] dark:text-[#8E9A92]">
-            Monitor platform cash flow, 5% admin commission, and automated 85%/10% escrow disbursements
+            Monitor platform cash flow, platform commission margin, and automated escrow disbursements
           </p>
         </div>
 
@@ -85,7 +84,7 @@ export const AdminLedgerPage = () => {
         {/* Platform 5% Commission */}
         <div className="smile-card p-5 bg-gradient-to-br from-[#079B48] to-[#087F3C] text-white rounded-[28px] shadow-lg shadow-[#079B48]/15">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[12px] font-bold uppercase tracking-wider text-[#D5F28A]">Admin Commission (5%)</span>
+            <span className="text-[12px] font-bold uppercase tracking-wider text-[#D5F28A]">Platform Margin</span>
             <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
               <IconsaxIcon name="trend-up" size={16} color="white" />
             </div>

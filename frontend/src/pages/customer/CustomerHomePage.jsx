@@ -6,14 +6,15 @@ import { useAuth } from '../../context/AuthContext';
 import { DISHES_CATALOG } from './CustomerExplorePage';
 
 export const CustomerHomePage = () => {
-  const { showToast } = useApp();
+  const { showToast, dishes } = useApp();
   const { displayName } = useAuth();
   const [search, setSearch] = useState('');
 
   const categories = ['All', 'Rice & Jollof', 'Grills & Suya', 'Soups & Swallows', 'Grills & Seafood', 'Drinks'];
   const [activeCategory, setActiveCategory] = useState('All');
 
-  const filtered = DISHES_CATALOG.filter(d => {
+  const menuDishes = dishes && dishes.length > 0 ? dishes : DISHES_CATALOG;
+  const filtered = menuDishes.filter(d => {
     const matchesCat = activeCategory === 'All' || d.category === activeCategory;
     const matchesSearch = d.name.toLowerCase().includes(search.toLowerCase()) ||
       d.restaurant.toLowerCase().includes(search.toLowerCase());
@@ -121,10 +122,14 @@ export const CustomerHomePage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((dish) => (
             <div key={dish.id} className="bg-white dark:bg-[#181F1A] border border-[#EEEEEE] dark:border-[#27332A] rounded-[22px] overflow-hidden hover:shadow-xl hover:scale-[1.01] transition-all duration-200 group">
-              <div className="relative h-44 overflow-hidden">
+              <div className="relative h-44 overflow-hidden bg-[#F0F2F1] dark:bg-[#202922]">
                 <img
                   src={dish.image}
                   alt={dish.name}
+                  loading="lazy"
+                  decoding="async"
+                  width={320}
+                  height={176}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-sm text-[11px] font-bold text-[#171917]">
