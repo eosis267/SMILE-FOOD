@@ -6,7 +6,7 @@ import { useAuth, ROLES } from '../../context/AuthContext';
 import apiClient from '../../lib/apiClient';
 
 export const AdminUsersPage = () => {
-  const { showToast } = useApp();
+  const { showToast, adminUsers, refreshBackendData } = useApp();
   const { profile: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -15,18 +15,21 @@ export const AdminUsersPage = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [newUserData, setNewUserData] = useState({ name: '', email: '', role: ROLES.CUSTOMER, balance: 0 });
 
-  // Fetch live users from backend
+  // Sync with live AppContext adminUsers (updated via Socket.IO admin:sync)
+  useEffect(() => {
+    if (Array.isArray(adminUsers) && adminUsers.length > 0) {
+      setUsers(adminUsers);
+    }
+  }, [adminUsers]);
+
+  // Fetch live users from backend on mount
   useEffect(() => {
     const fetchUsers = async () => {
       setLoading(true);
       try {
         const res = await apiClient.get('/admin/users');
-        if (res.ok) {
-          const data = await res.json();
-          setUsers(Array.isArray(data.users) ? data.users : []);
-        } else {
-          setUsers([]);
-        }
+        const list = res.data?.users;
+        setUsers(Array.isArray(list) ? list : []);
       } catch {
         setUsers([]);
       } finally {
@@ -38,36 +41,42 @@ export const AdminUsersPage = () => {
     } else {
       setLoading(false);
     }
-  }, [currentUser]);
+  }, [currentUser?.role]);
 
   const roleCounts = {
     ALL: users.length,
     [ROLES.ADMIN]: users.filter(u => u.role === ROLES.ADMIN).length,
     [ROLES.CUSTOMER]: users.filter(u => u.role === ROLES.CUSTOMER).length,
     [ROLES.VENDOR]: users.filter(u => u.role === ROLES.VENDOR).length,
-    [ROLES.RIDER]: users.filter(u => u.role === ROLES.RIDER).length,
+    [ROLES.RIDER]: users.filter(u => u.role === ROLES.RIDER || u.role === 'courier').length,
   };
 
   const filteredUsers = users.filter(u => {
-    const name = u.name || u.email || '';
+    const name = u.full_name || u.name || u.email || '';
     const email = u.email || '';
-    const matchesSearch = name.toLowerCase().includes(search.toLowerCase()) || email.toLowerCase().includes(search.toLowerCase());
-    const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
+    const biz = u.business_name || '';
+    const q = search.toLowerCase();
+    const matchesSearch = name.toLowerCase().includes(q) || email.toLowerCase().includes(q) || biz.toLowerCase().includes(q);
+    const normalizedRole = u.role === 'courier' ? ROLES.RIDER : u.role;
+    const matchesRole = roleFilter === 'ALL' || normalizedRole === roleFilter;
     return matchesSearch && matchesRole;
   });
 
   const toggleStatus = async (id) => {
-    const target = users.find(u => u.id === id);
-    if (!target) return;
-    // Optimistic UI update — real apps would call backend PATCH /admin/users/:id
-    setUsers(prev => prev.map(u => {
-      if (u.id === id) {
-        const nextStatus = u.status === 'Active' ? 'Suspended' : 'Active';
-        showToast(`User ${u.name || u.email} is now ${nextStatus}`, nextStatus === 'Active' ? 'success' : 'warning');
-        return { ...u, status: nextStatus };
+    try {
+      const res = await apiClient.patch(`/admin/users/${id}/status`);
+      const updated = res.data?.user;
+      if (updated) {
+        setUsers(prev => prev.map(u => (u.id === id ? updated : u)));
+        showToast(
+          `User ${updated.full_name || updated.email} is now ${updated.status}`,
+          updated.status === 'Active' ? 'success' : 'warning'
+        );
+        refreshBackendData();
       }
-      return u;
-    }));
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Could not update user status.', 'error');
+    }
   };
 
   const handleAddUser = (e) => {
@@ -196,15 +205,22 @@ export const AdminUsersPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EEEEEE] dark:divide-[#27332A] text-[13px]">
-                {filteredUsers.map(user => (
+                {filteredUsers.map(user => {
+                  const displayName = user.full_name || user.name || user.email || '—';
+                  return (
                   <tr key={user.id} className="hover:bg-[#F5F6F5]/60 dark:hover:bg-[#202922]/50 transition-colors">
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-[#EAF8D8] text-[#079B48] flex items-center justify-center font-bold text-sm">
-                          {(user.name || user.email || '?').charAt(0).toUpperCase()}
+                          {displayName.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <p className="font-bold text-[#171917] dark:text-[#F0F5F2] leading-tight">{user.name || '—'}</p>
+                          <p className="font-bold text-[#171917] dark:text-[#F0F5F2] leading-tight">
+                            {displayName}
+                            {user.business_name ? (
+                              <span className="ml-1.5 text-[11px] font-semibold text-[#079B48]">({user.business_name})</span>
+                            ) : null}
+                          </p>
                           <p className="text-[12px] text-[#777D79] dark:text-[#8E9A92]">{user.email}</p>
                         </div>
                       </div>
@@ -239,7 +255,8 @@ export const AdminUsersPage = () => {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

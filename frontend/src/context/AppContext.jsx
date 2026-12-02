@@ -8,6 +8,7 @@ import {
   getRoomsForSession,
   playNotificationChime,
   REALTIME_EVENTS,
+  triggerNativeNotification,
 } from '../lib/realtimeService';
 import { useAuth } from './AuthContext';
 
@@ -36,14 +37,20 @@ export const AppProvider = ({ children }) => {
     sessionRef.current = { user, userRole, displayName };
   }, [user, userRole, displayName]);
 
-  // Clear any legacy localStorage order caches once
+  // Clear any legacy localStorage/sessionStorage caches once
   useEffect(() => {
-    if (!localStorage.getItem('smilefood_data_cleared_v2')) {
+    if (!localStorage.getItem('smilefood_data_cleared_v3')) {
       localStorage.removeItem('smilefood_orders');
       localStorage.removeItem('smilefood_ledger');
       localStorage.removeItem('smilefood_wallet_txs');
       localStorage.removeItem('smilefood_notifications');
-      localStorage.setItem('smilefood_data_cleared_v2', '1');
+      localStorage.removeItem('smilefood_cart');
+      localStorage.removeItem('smilefood_saved_cards');
+      localStorage.removeItem('smilefood_saved_addresses');
+      sessionStorage.removeItem('smilefood_auth_token');
+      sessionStorage.removeItem('smilefood_auth_user');
+      sessionStorage.removeItem('smilefood_demo_user');
+      localStorage.setItem('smilefood_data_cleared_v3', '1');
     }
   }, []);
 
@@ -84,6 +91,8 @@ export const AppProvider = ({ children }) => {
   const [ledgerEntries, setLedgerEntries] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [allNotifications, setAllNotifications] = useState([]);
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminOverview, setAdminOverview] = useState(null);
   const [dishes, setDishes] = useState(EXPANDED_FOOD_CATALOGUE);
 
   // Fetch authoritative dishes/menu from backend database
@@ -139,6 +148,8 @@ export const AppProvider = ({ children }) => {
       setLedgerEntries([]);
       setTransactions([]);
       setAllNotifications([]);
+      setAdminUsers([]);
+      setAdminOverview(null);
       return;
     }
 
@@ -165,13 +176,19 @@ export const AppProvider = ({ children }) => {
       }
 
       if (userRole === 'admin') {
-        try {
-          const ledgerRes = await apiClient.get('/admin/ledger');
-          if (Array.isArray(ledgerRes.data?.ledger)) {
-            setLedgerEntries(ledgerRes.data.ledger);
-          }
-        } catch {
-          // Non-admin or unauthorized
+        const [ledgerRes, usersRes, overviewRes] = await Promise.allSettled([
+          apiClient.get('/admin/ledger'),
+          apiClient.get('/admin/users'),
+          apiClient.get('/admin/overview'),
+        ]);
+        if (ledgerRes.status === 'fulfilled' && Array.isArray(ledgerRes.value.data?.ledger)) {
+          setLedgerEntries(ledgerRes.value.data.ledger);
+        }
+        if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value.data?.users)) {
+          setAdminUsers(usersRes.value.data.users);
+        }
+        if (overviewRes.status === 'fulfilled' && overviewRes.value.data) {
+          setAdminOverview(overviewRes.value.data);
         }
       }
     } catch (err) {
@@ -297,6 +314,7 @@ export const AppProvider = ({ children }) => {
       if (matching.length > 0) {
         const latest = matching[0];
         playNotificationChime(latest.status_tag);
+        triggerNativeNotification(latest.title || 'SMILE FOOD', latest.message, latest.id);
         showToast(latest.message, latest.status_tag || 'info', latest.title);
       }
     };
@@ -317,6 +335,15 @@ export const AppProvider = ({ children }) => {
       }),
       transport.on(REALTIME_EVENTS.NOTIFICATION_NEW, (msg) => {
         handleIncomingNotifications(msg.payload?.notifications || []);
+      }),
+      transport.on(REALTIME_EVENTS.ADMIN_SYNC, (msg) => {
+        if (sessionRef.current.userRole !== 'admin') return;
+        if (Array.isArray(msg.payload?.users)) {
+          setAdminUsers(msg.payload.users);
+        }
+        if (msg.payload?.overview) {
+          setAdminOverview(msg.payload.overview);
+        }
       }),
       transport.on(REALTIME_EVENTS.THEME_SYNC, (msg) => {
         if (typeof msg.payload?.darkMode === 'boolean') {
@@ -508,6 +535,8 @@ export const AppProvider = ({ children }) => {
         topUpWallet,
         withdrawFromWallet,
         refreshBackendData,
+        adminUsers,
+        adminOverview,
         dishes,
         fetchDishes,
         addDish,

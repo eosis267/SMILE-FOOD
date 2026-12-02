@@ -8,8 +8,10 @@ import { sanitizeErrorResponse } from './apiSecurity';
  * and rejects unapproved backend mutations cleanly.
  */
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
-export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+export const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5000');
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

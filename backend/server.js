@@ -40,7 +40,166 @@ const io = new SocketIOServer(server, {
 function sanitizeUser(u) {
   if (!u) return null;
   const { passwordHash: _pw, ...safe } = u;
-  return safe;
+  return {
+    ...safe,
+    status: safe.status || 'Active',
+  };
+}
+
+function buildEnrichedUsers(store) {
+  return store.users.map(u => {
+    const safe = sanitizeUser(u);
+    const userOrders = store.orders.filter(
+      o => o.customer_id === safe.id || o.vendor_id === safe.id || o.rider_id === safe.id
+    );
+    const userTxs = store.transactions.filter(t => t.user_id === safe.id);
+    const timestamps = [
+      safe.updated_at || safe.created_at,
+      ...userOrders.map(o => o.updated_at || o.created_at),
+      ...userTxs.map(t => t.created_at || t.date),
+    ].filter(Boolean);
+    const lastActivity = timestamps.length > 0 ? timestamps.sort().at(-1) : safe.created_at;
+    return {
+      ...safe,
+      order_count: userOrders.length,
+      last_activity: lastActivity,
+    };
+  });
+}
+
+function buildAdminOverview(store) {
+  const roleCounts = {
+    total: store.users.length,
+    customer: 0,
+    vendor: 0,
+    rider: 0,
+    admin: 0,
+    active: 0,
+    suspended: 0,
+  };
+
+  let totalWalletKobo = 0;
+  let customerWalletKobo = 0;
+  let vendorWalletKobo = 0;
+  let riderWalletKobo = 0;
+
+  for (const u of store.users) {
+    const r = u.role === 'courier' ? 'rider' : (u.role || 'customer');
+    if (r in roleCounts) roleCounts[r] += 1;
+    if ((u.status || 'Active') === 'Suspended') roleCounts.suspended += 1;
+    else roleCounts.active += 1;
+
+    const kobo = Math.round((Number(u.wallet_balance) || 0) * 100);
+    totalWalletKobo += kobo;
+    if (r === 'customer') customerWalletKobo += kobo;
+    else if (r === 'vendor') vendorWalletKobo += kobo;
+    else if (r === 'rider') riderWalletKobo += kobo;
+  }
+
+  let totalTopUpsKobo = 0;
+  let totalWithdrawalsKobo = 0;
+  for (const tx of store.transactions) {
+    const kobo = Math.round((Number(tx.amount) || 0) * 100);
+    if (String(tx.id).startsWith('wt-tpu-') || String(tx.description || '').toLowerCase().includes('top-up')) {
+      totalTopUpsKobo += kobo;
+    } else if (String(tx.id).startsWith('wt-wdr-') || String(tx.description || '').toLowerCase().includes('withdrawal')) {
+      totalWithdrawalsKobo += kobo;
+    }
+  }
+
+  let escrowHeldKobo = 0;
+  let platformRevenueKobo = 0;
+  let vendorPayoutsKobo = 0;
+  let riderPayoutsKobo = 0;
+  let grossVolumeKobo = 0;
+  let deliveredOrders = 0;
+  let cancelledOrders = 0;
+  let activeOrders = 0;
+
+  for (const o of store.orders) {
+    const totalKobo = o.total_amount_kobo ?? Math.round((Number(o.totalAmount) || 0) * 100);
+    if (o.status !== 'Cancelled') grossVolumeKobo += totalKobo;
+    if (o.escrowStatus === 'LOCKED') escrowHeldKobo += totalKobo;
+    if (o.status === 'Delivered') {
+      deliveredOrders += 1;
+      platformRevenueKobo += o.platform_earning_kobo ?? Math.round((Number(o.platform_earning) || 0) * 100);
+      vendorPayoutsKobo += o.vendor_earning_kobo ?? Math.round((Number(o.vendor_earning) || 0) * 100);
+      riderPayoutsKobo += o.rider_earning_kobo ?? Math.round((Number(o.rider_earning) || 0) * 100);
+    } else if (o.status === 'Cancelled') {
+      cancelledOrders += 1;
+    } else {
+      activeOrders += 1;
+    }
+  }
+
+  const totalOrders = store.orders.length;
+  const completedOrCancelled = deliveredOrders + cancelledOrders;
+  const fulfillmentRate = completedOrCancelled > 0
+    ? Math.round((deliveredOrders / completedOrCancelled) * 100)
+    : 0;
+
+  const userNameById = new Map(store.users.map(u => [u.id, u.full_name || u.email]));
+  const recentActivity = [
+    ...store.users.map(u => ({
+      id: `act-usr-${u.id}`,
+      type: 'account',
+      title: `New ${u.role === 'courier' ? 'rider' : u.role} account`,
+      detail: `${u.full_name} (${u.email}) joined`,
+      role: u.role === 'courier' ? 'rider' : u.role,
+      timestamp: u.created_at,
+    })),
+    ...store.orders.map(o => ({
+      id: `act-ord-${o.id}`,
+      type: 'order',
+      title: `Order ${o.orderNumber} — ${o.status}`,
+      detail: `${o.customer?.name || 'Customer'} • ₦${Number(o.totalAmount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`,
+      role: 'customer',
+      timestamp: o.updated_at || o.created_at,
+    })),
+    ...store.transactions.slice(0, 30).map(tx => ({
+      id: `act-tx-${tx.id}`,
+      type: 'wallet',
+      title: tx.description || 'Wallet activity',
+      detail: `${userNameById.get(tx.user_id) || 'User'} • ${tx.type === 'debit' ? '-' : '+'}₦${Number(tx.amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`,
+      role: 'wallet',
+      timestamp: tx.created_at || (tx.date ? new Date(tx.date.replace(' ', 'T') + ':00Z').toISOString() : new Date().toISOString()),
+    })),
+  ]
+    .filter(item => item.timestamp)
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    .slice(0, 25);
+
+  return {
+    roleCounts,
+    cashFlow: {
+      totalWalletBalances: Number((totalWalletKobo / 100).toFixed(2)),
+      customerWalletBalances: Number((customerWalletKobo / 100).toFixed(2)),
+      vendorWalletBalances: Number((vendorWalletKobo / 100).toFixed(2)),
+      riderWalletBalances: Number((riderWalletKobo / 100).toFixed(2)),
+      totalTopUps: Number((totalTopUpsKobo / 100).toFixed(2)),
+      totalWithdrawals: Number((totalWithdrawalsKobo / 100).toFixed(2)),
+      escrowHeld: Number((escrowHeldKobo / 100).toFixed(2)),
+      platformRevenue: Number((platformRevenueKobo / 100).toFixed(2)),
+      vendorPayouts: Number((vendorPayoutsKobo / 100).toFixed(2)),
+      riderPayouts: Number((riderPayoutsKobo / 100).toFixed(2)),
+      grossOrderVolume: Number((grossVolumeKobo / 100).toFixed(2)),
+    },
+    fulfillment: {
+      totalOrders,
+      deliveredOrders,
+      cancelledOrders,
+      activeOrders,
+      fulfillmentRate,
+    },
+    recentActivity,
+  };
+}
+
+function emitAdminSync(store) {
+  io.to('role:admin').emit('admin:sync', {
+    users: buildEnrichedUsers(store),
+    overview: buildAdminOverview(store),
+  });
 }
 
 function buildAuthPayload(userRecord) {
@@ -168,12 +327,29 @@ app.post('/api/auth/signup', (req, res) => {
     business_name: typeof businessName === 'string' ? businessName.trim() : '',
     avatar_url: '',
     role: normalizedRole,
+    status: 'Active',
     wallet_balance: 0, // Always starts at 0
     created_at: new Date().toISOString(),
   };
 
   store.users.push(newUser);
+  const adminSignupNotif = {
+    id: `ntf-usr-${Date.now()}`,
+    recipient_id: null,
+    recipient_role: 'admin',
+    order_id: null,
+    type: 'account_registered',
+    title: `New ${normalizedRole} account`,
+    message: `${newUser.full_name} (${newUser.email}) registered as ${normalizedRole}.`,
+    status_tag: 'info',
+    is_read: false,
+    created_at: new Date().toISOString(),
+  };
+  store.notifications.unshift(adminSignupNotif);
   saveStore(store);
+
+  emitNotifications([adminSignupNotif]);
+  emitAdminSync(store);
 
   const token = signToken(newUser);
   return res.status(201).json({ token, ...buildAuthPayload(newUser) });
@@ -191,6 +367,9 @@ app.post('/api/auth/login', (req, res) => {
 
   if (!found || !bcrypt.compareSync(String(password), found.passwordHash)) {
     return res.status(401).json({ error: 'Invalid email or password.' });
+  }
+  if ((found.status || 'Active') === 'Suspended') {
+    return res.status(403).json({ error: 'Your account has been suspended. Please contact support.' });
   }
 
   const token = signToken(found);
@@ -238,6 +417,7 @@ app.patch('/api/auth/profile', requireAuth, (req, res) => {
 
   store.users[idx] = user;
   saveStore(store);
+  emitAdminSync(store);
 
   return res.json(buildAuthPayload(user));
 });
@@ -537,6 +717,7 @@ app.post('/api/orders', requireAuth, (req, res) => {
 
   io.emit('order:created', { order: newOrder });
   emitNotifications(newNotifs);
+  emitAdminSync(store);
 
   return res.status(201).json({
     order: newOrder,
@@ -688,6 +869,7 @@ app.patch('/api/orders/:id/state', requireAuth, (req, res) => {
     rider_id: targetState === 'Dispatched' ? (order.rider_id || (role === 'rider' ? userId : null)) : order.rider_id,
     riderName: targetState === 'Dispatched' ? (order.riderName || actingUser?.full_name || 'Assigned Rider') : order.riderName,
     cancelReason: targetState === 'Cancelled' ? (cancelReason || 'Operational reason') : order.cancelReason,
+    updated_at: new Date().toISOString(),
   };
 
   store.orders[orderIdx] = updatedOrder;
@@ -703,6 +885,7 @@ app.patch('/api/orders/:id/state', requireAuth, (req, res) => {
 
   io.emit('order:status_updated', { order: updatedOrder });
   emitNotifications(newNotifs);
+  emitAdminSync(store);
 
   const refreshedUser = store.users.find(u => u.id === userId);
   return res.json({
@@ -761,6 +944,7 @@ app.post('/api/wallet/topup', requireAuth, (req, res) => {
 
   store.transactions.unshift(tx);
   saveStore(store);
+  emitAdminSync(store);
 
   return res.status(201).json({ balance: newBalance, transaction: tx });
 });
@@ -799,6 +983,7 @@ app.post('/api/wallet/withdraw', requireAuth, (req, res) => {
 
   store.transactions.unshift(tx);
   saveStore(store);
+  emitAdminSync(store);
 
   return res.status(201).json({ balance: newBalance, transaction: tx });
 });
@@ -871,7 +1056,53 @@ app.get('/api/admin/ledger', requireAuth, (req, res) => {
 app.get('/api/admin/users', requireAuth, (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin clearance required.' });
   const store = loadStore();
-  return res.json({ users: store.users.map(sanitizeUser) });
+  return res.json({ users: buildEnrichedUsers(store) });
+});
+
+app.patch('/api/admin/users/:id/status', requireAuth, (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin clearance required.' });
+  const { id } = req.params;
+  if (id === req.user.sub) {
+    return res.status(400).json({ error: 'You cannot suspend your own admin account.' });
+  }
+  const store = loadStore();
+  const idx = store.users.findIndex(u => u.id === id);
+  if (idx === -1) return res.status(404).json({ error: 'User account not found.' });
+
+  const requestedStatus = req.body?.status;
+  const nextStatus = requestedStatus === 'Active' || requestedStatus === 'Suspended'
+    ? requestedStatus
+    : ((store.users[idx].status || 'Active') === 'Active' ? 'Suspended' : 'Active');
+
+  store.users[idx].status = nextStatus;
+  store.users[idx].updated_at = new Date().toISOString();
+
+  const statusNotif = {
+    id: `ntf-sts-${Date.now()}`,
+    recipient_id: store.users[idx].id,
+    recipient_role: store.users[idx].role === 'courier' ? 'rider' : store.users[idx].role,
+    order_id: null,
+    type: 'account_status',
+    title: `Account ${nextStatus}`,
+    message: `Your SMILE FOOD account status was updated to ${nextStatus} by Admin.`,
+    status_tag: nextStatus === 'Active' ? 'success' : 'error',
+    is_read: false,
+    created_at: new Date().toISOString(),
+  };
+  store.notifications.unshift(statusNotif);
+  saveStore(store);
+
+  emitNotifications([statusNotif]);
+  emitAdminSync(store);
+
+  const enriched = buildEnrichedUsers(store).find(u => u.id === id);
+  return res.json({ user: enriched });
+});
+
+app.get('/api/admin/overview', requireAuth, (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin clearance required.' });
+  const store = loadStore();
+  return res.json(buildAdminOverview(store));
 });
 
 app.get('/api/admin/moderation', requireAuth, (req, res) => {
@@ -885,6 +1116,6 @@ app.get('/api/chats', requireAuth, (_req, res) => {
   return res.json({ chats: store.chats });
 });
 
-server.listen(PORT, () => {
-  console.log(`SMILE FOOD Backend listening on http://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`SMILE FOOD Backend listening on http://0.0.0.0:${PORT}`);
 });

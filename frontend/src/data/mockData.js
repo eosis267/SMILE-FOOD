@@ -33,9 +33,9 @@ export const INITIAL_KPIS = {
 export const INITIAL_WALLET_TRANSACTIONS = [];
 
 export const REGIONAL_STATISTICS = [
-  { name: "Central area", value: 52, orders: 445, color: "#079B48" },
-  { name: "South-Western area", value: 15, orders: 129, color: "#D5F28A" },
-  { name: "Eastern area", value: 33, orders: 283, color: "#F28C00" }
+  { name: "Central area", value: 0, orders: 0, color: "#079B48" },
+  { name: "South-Western area", value: 0, orders: 0, color: "#D5F28A" },
+  { name: "Eastern area", value: 0, orders: 0, color: "#F28C00" }
 ];
 
 // Cleared — no seed orders
@@ -60,14 +60,14 @@ export const CONTACT_CHATS = [
 ];
 
 export const HOURLY_ORDER_TREND = [
-  { time: "12 PM", orders: 42, revenue: 1420 },
-  { time: "2 PM", orders: 28, revenue: 980 },
-  { time: "4 PM", orders: 35, revenue: 1190 },
-  { time: "6 PM", orders: 94, revenue: 3290 },
-  { time: "7 PM", orders: 142, revenue: 4970 },
-  { time: "8 PM", orders: 178, revenue: 6230 },
-  { time: "9 PM", orders: 135, revenue: 4725 },
-  { time: "10 PM", orders: 86, revenue: 3010 }
+  { time: "12 PM", orders: 0, revenue: 0 },
+  { time: "2 PM", orders: 0, revenue: 0 },
+  { time: "4 PM", orders: 0, revenue: 0 },
+  { time: "6 PM", orders: 0, revenue: 0 },
+  { time: "7 PM", orders: 0, revenue: 0 },
+  { time: "8 PM", orders: 0, revenue: 0 },
+  { time: "9 PM", orders: 0, revenue: 0 },
+  { time: "10 PM", orders: 0, revenue: 0 }
 ];
 
 export const FAQS = [

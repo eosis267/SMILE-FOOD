@@ -19,14 +19,9 @@ export const AdminModerationPage = () => {
       setLoading(true);
       try {
         const res = await apiClient.get('/admin/moderation');
-        if (res.ok) {
-          const data = await res.json();
-          setReviews(Array.isArray(data.reviews) ? data.reviews : []);
-          setDisputes(Array.isArray(data.disputes) ? data.disputes : []);
-        } else {
-          setReviews([]);
-          setDisputes([]);
-        }
+        const data = res.data || {};
+        setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+        setDisputes(Array.isArray(data.disputes) ? data.disputes : []);
       } catch {
         setReviews([]);
         setDisputes([]);

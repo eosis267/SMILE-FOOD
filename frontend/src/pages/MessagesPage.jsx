@@ -18,13 +18,11 @@ export const MessagesPage = () => {
       setLoading(true);
       try {
         const res = await apiClient.get('/chats');
-        if (res.ok) {
-          const data = await res.json();
-          const chatList = Array.isArray(data.chats) ? data.chats : [];
-          setChats(chatList);
-          if (chatList.length > 0) {
-            setActiveChatId(chatList[0].id);
-          }
+        const data = res.data || {};
+        const chatList = Array.isArray(data.chats) ? data.chats : [];
+        setChats(chatList);
+        if (chatList.length > 0) {
+          setActiveChatId(chatList[0].id);
         }
       } catch {
         setChats([]);

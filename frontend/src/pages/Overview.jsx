@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import IconsaxIcon from '../components/IconsaxIcon';
 import Toolbar from '../components/Toolbar';
@@ -7,16 +8,49 @@ import { useAuth } from '../context/AuthContext';
 import { downloadOrderReceipt } from '../lib/receiptGenerator';
 
 export const Overview = () => {
+  const navigate = useNavigate();
   const { 
     kpis, 
     regionalStats, 
     orders, 
+    adminOverview,
     searchQuery, 
     filters, 
     setSelectedOrder, 
     showToast 
   } = useApp();
   const { user } = useAuth();
+
+  const roleCounts = adminOverview?.roleCounts || {
+    total: 0,
+    customer: 0,
+    vendor: 0,
+    rider: 0,
+    admin: 0,
+    active: 0,
+    suspended: 0,
+  };
+  const cashFlow = adminOverview?.cashFlow || {
+    totalWalletBalances: 0,
+    customerWalletBalances: 0,
+    vendorWalletBalances: 0,
+    riderWalletBalances: 0,
+    totalTopUps: 0,
+    totalWithdrawals: 0,
+    escrowHeld: 0,
+    platformRevenue: 0,
+    vendorPayouts: 0,
+    riderPayouts: 0,
+    grossOrderVolume: 0,
+  };
+  const fulfillment = adminOverview?.fulfillment || {
+    totalOrders: orders.length,
+    deliveredOrders: 0,
+    cancelledOrders: 0,
+    activeOrders: 0,
+    fulfillmentRate: 0,
+  };
+  const recentActivity = adminOverview?.recentActivity || [];
 
   const [activeMenuOrder, setActiveMenuOrder] = useState(null);
 
@@ -95,7 +129,7 @@ export const Overview = () => {
           </div>
 
           <p className="text-[12px] font-medium text-[#777D79] dark:text-[#8E9A92] mt-2">
-            {kpis.monthlyDelivery.subtitle} • 98.4% fulfillment rate
+            {kpis.monthlyDelivery.subtitle} • {fulfillment.fulfillmentRate}% fulfillment rate
           </p>
         </div>
 
@@ -125,7 +159,7 @@ export const Overview = () => {
           </div>
 
           <p className="text-[12px] font-medium text-[#777D79] dark:text-[#8E9A92] mt-2">
-            {kpis.monthlyWorkHours.subtitle} • 32 active couriers
+            {kpis.monthlyWorkHours.subtitle} • {roleCounts.rider} registered rider{roleCounts.rider !== 1 ? 's' : ''}
           </p>
         </div>
 
@@ -157,6 +191,116 @@ export const Overview = () => {
           <p className="text-[12px] font-medium text-[#777D79] dark:text-[#8E9A92] mt-2">
             {kpis.earnedFunds.subtitle} • Escrow settlement verified
           </p>
+        </div>
+      </div>
+
+      {/* Cross-Role Accounts, Cash Flow & Live Activity Sync */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Accounts by Role */}
+        <div className="lg:col-span-4 smile-card p-6 bg-white dark:bg-[#181F1A] border border-[#EEEEEE] dark:border-[#27332A] rounded-[32px] space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-[16px] font-extrabold text-[#171917] dark:text-[#F0F5F2] font-['Outfit']">
+                Accounts Across Roles
+              </h3>
+              <p className="text-[12px] text-[#777D79] dark:text-[#8E9A92]">
+                {roleCounts.total} total • {roleCounts.active} active
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/admin/users')}
+              className="px-3 py-1.5 rounded-full bg-[#EAF8D8] dark:bg-[#14301C] text-[#079B48] text-[11px] font-bold hover:opacity-90"
+            >
+              Manage
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: 'Customers', count: roleCounts.customer, bg: 'bg-[#F5F6F5] dark:bg-[#202922]', text: 'text-[#171917] dark:text-[#F0F5F2]' },
+              { label: 'Vendors', count: roleCounts.vendor, bg: 'bg-[#FFF6E5] dark:bg-[#332210]', text: 'text-[#F28C00]' },
+              { label: 'Riders', count: roleCounts.rider, bg: 'bg-[#EAF8D8] dark:bg-[#14301C]', text: 'text-[#079B48]' },
+              { label: 'Admins', count: roleCounts.admin, bg: 'bg-[#E8F1FC] dark:bg-[#142333]', text: 'text-[#2563EB]' },
+            ].map(item => (
+              <div key={item.label} className={`${item.bg} rounded-2xl p-3.5`}>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#777D79] dark:text-[#8E9A92]">{item.label}</p>
+                <p className={`text-[24px] font-extrabold font-['Outfit'] ${item.text}`}>{item.count}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* System-Wide Cash Flow */}
+        <div className="lg:col-span-4 smile-card p-6 bg-white dark:bg-[#181F1A] border border-[#EEEEEE] dark:border-[#27332A] rounded-[32px] space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-[16px] font-extrabold text-[#171917] dark:text-[#F0F5F2] font-['Outfit']">
+                System Cash Flow
+              </h3>
+              <p className="text-[12px] text-[#777D79] dark:text-[#8E9A92]">
+                Live balances, escrow & payouts
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/admin/ledger')}
+              className="px-3 py-1.5 rounded-full bg-[#EAF8D8] dark:bg-[#14301C] text-[#079B48] text-[11px] font-bold hover:opacity-90"
+            >
+              Ledger
+            </button>
+          </div>
+          <div className="space-y-2.5 text-[13px]">
+            {[
+              { label: 'Total Wallet Balances', val: cashFlow.totalWalletBalances, accent: 'text-[#171917] dark:text-[#F0F5F2]' },
+              { label: 'Total Wallet Top-Ups', val: cashFlow.totalTopUps, accent: 'text-[#079B48]' },
+              { label: 'Escrow Held (Active Orders)', val: cashFlow.escrowHeld, accent: 'text-[#F28C00]' },
+              { label: 'Vendor + Rider Payouts', val: cashFlow.vendorPayouts + cashFlow.riderPayouts, accent: 'text-[#079B48]' },
+              { label: 'Platform Commission Earned', val: cashFlow.platformRevenue, accent: 'text-[#079B48]' },
+            ].map(row => (
+              <div key={row.label} className="flex items-center justify-between py-1.5 border-b border-[#F5F6F5] dark:border-[#202922] last:border-0">
+                <span className="text-[#777D79] dark:text-[#8E9A92] font-medium">{row.label}</span>
+                <span className={`font-extrabold font-['Outfit'] ${row.accent}`}>
+                  ₦{Number(row.val || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Live Cross-Role Activity Feed */}
+        <div className="lg:col-span-4 smile-card p-6 bg-white dark:bg-[#181F1A] border border-[#EEEEEE] dark:border-[#27332A] rounded-[32px] space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-[16px] font-extrabold text-[#171917] dark:text-[#F0F5F2] font-['Outfit']">
+                Live System Activity
+              </h3>
+              <p className="text-[12px] text-[#777D79] dark:text-[#8E9A92]">
+                Signups, orders & wallet events
+              </p>
+            </div>
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EAF8D8] text-[#079B48] dark:bg-[#14301C] dark:text-[#D5F28A]">
+              Synced
+            </span>
+          </div>
+          {recentActivity.length === 0 ? (
+            <div className="py-8 text-center">
+              <p className="text-[13px] text-[#777D79] dark:text-[#8E9A92]">
+                No activity recorded yet.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-[210px] overflow-y-auto pr-1">
+              {recentActivity.slice(0, 8).map(act => (
+                <div key={act.id} className="p-2.5 rounded-2xl bg-[#F5F6F5]/70 dark:bg-[#202922]/70 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-bold text-[#171917] dark:text-[#F0F5F2] truncate">{act.title}</p>
+                    <p className="text-[11px] text-[#777D79] dark:text-[#8E9A92] truncate">{act.detail}</p>
+                  </div>
+                  <span className="text-[10px] font-semibold text-[#777D79] shrink-0">
+                    {new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
