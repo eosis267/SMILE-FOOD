@@ -97,12 +97,12 @@ export const VendorEarningsPage = () => {
 
         <div className="grid grid-cols-2 gap-4 mb-6">
           <div className="bg-white/10 backdrop-blur-sm rounded-[16px] p-3.5">
-            <p className="text-[12px] text-white/70 mb-0.5">Gross Revenue</p>
-            <p className="text-[20px] font-black font-['Outfit']">₦{grossRevenue.toLocaleString('en-NG')}</p>
+            <p className="text-[12px] text-white/70 mb-0.5">Gross Food Sales</p>
+            <p className="text-[20px] font-black font-['Outfit']">₦{totalFoodSales.toLocaleString('en-NG')}</p>
           </div>
           <div className="bg-white/10 backdrop-blur-sm rounded-[16px] p-3.5">
-            <p className="text-[12px] text-white/70 mb-0.5">Commissions Deducted</p>
-            <p className="text-[20px] font-black font-['Outfit']">₦{(platformCommission + riderPayout).toLocaleString('en-NG')}</p>
+            <p className="text-[12px] text-white/70 mb-0.5">Platform Commission (15%)</p>
+            <p className="text-[20px] font-black font-['Outfit']">₦{platformCommission.toLocaleString('en-NG')}</p>
           </div>
         </div>
 
@@ -119,7 +119,7 @@ export const VendorEarningsPage = () => {
       {/* Breakdown */}
       <div className="bg-white dark:bg-[#181F1A] border border-[#EEEEEE] dark:border-[#27332A] rounded-[24px] p-6">
         <h3 className="text-[15px] font-extrabold text-[#171917] dark:text-[#F0F5F2] font-['Outfit'] mb-5">Earnings Breakdown (All Delivered Orders)</h3>
-        {grossRevenue === 0 ? (
+        {totalFoodSales === 0 ? (
           <div className="text-center py-8">
             <p className="text-[13px] text-[#777D79] dark:text-[#8E9A92]">No delivered orders yet. Earnings appear here once orders are completed.</p>
           </div>

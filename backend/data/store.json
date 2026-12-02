@@ -45,7 +45,7 @@
       "business_name": "",
       "avatar_url": "",
       "role": "rider",
-      "wallet_balance": 7.66,
+      "wallet_balance": 0,
       "created_at": "2026-12-02T11:13:00.257Z"
     }
   ],
@@ -1522,6 +1522,16 @@
   ],
   "transactions": [
     {
+      "id": "wt-wdr-1796211959009",
+      "user_id": "usr_8a6803c2-8b20-4697-9e87-716129e20e1c",
+      "type": "debit",
+      "description": "Withdrawal to Bank Account",
+      "amount": 7.66,
+      "date": "2026-12-02 11:45",
+      "ref": "WDR-4A737C07",
+      "balance": 0
+    },
+    {
       "id": "wt-esc-SF-37192-1796211499854",
       "user_id": "usr_3ea9eb52-f1e6-4386-affe-a727d19b4eaf",
       "type": "credit",
@@ -1538,7 +1548,8 @@
       "description": "Meal Order #SF-37192 — Mama Cass Restaurant",
       "date": "2026-12-02 11:36",
       "ref": "ORD-SF-37192",
-      "balance": 438
+      "balance": 438,
+      "amount": 42
     },
     {
       "id": "wt-esc-SF-34605-1796211379051",
@@ -1557,7 +1568,8 @@
       "description": "Meal Order #SF-34605 — Mama Cass Restaurant",
       "date": "2026-12-02 11:35",
       "ref": "ORD-SF-34605",
-      "balance": 480
+      "balance": 480,
+      "amount": 20
     },
     {
       "id": "wt-tpu-1796211302520",

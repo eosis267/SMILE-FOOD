@@ -13,7 +13,7 @@ const PAYMENT_METHODS = [
 ];
 
 const WalletPage = () => {
-  const { showToast, transactions = [], topUpWallet } = useApp();
+  const { showToast, transactions = [], topUpWallet, withdrawFromWallet } = useApp();
   const { user, walletBalance, displayName } = useAuth();
 
   const [showTopUp, setShowTopUp] = useState(false);
@@ -24,8 +24,8 @@ const WalletPage = () => {
   const [txFilter, setTxFilter] = useState('all'); // 'all' | 'credit' | 'debit'
 
   const balance = Number(walletBalance || 0);
-  const totalEarned = transactions.filter(t => t.type === 'credit').reduce((s, t) => s + t.amount, 0);
-  const totalWithdrawn = transactions.filter(t => t.type === 'debit').reduce((s, t) => s + t.amount, 0);
+  const totalEarned = transactions.filter(t => t.type === 'credit').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const totalWithdrawn = transactions.filter(t => t.type === 'debit').reduce((s, t) => s + Number(t.amount || 0), 0);
 
   const filteredTx = transactions.filter(t => txFilter === 'all' || t.type === txFilter);
 
@@ -55,6 +55,19 @@ const WalletPage = () => {
     setShowTopUp(false);
     setTopUpAmount('');
     setCustomAmount('');
+  };
+
+  const handleWithdraw = async () => {
+    if (balance <= 0) {
+      showToast('No available balance to withdraw.', 'warning');
+      return;
+    }
+    setIsProcessing(true);
+    const res = await withdrawFromWallet(balance, 'Bank Account');
+    setIsProcessing(false);
+    if (res?.success) {
+      showToast(`Withdrew ₦${balance.toLocaleString('en-NG', { minimumFractionDigits: 2 })} to Bank Account.`, 'success');
+    }
   };
 
   return (
@@ -227,11 +240,11 @@ const WalletPage = () => {
                     <span className={`font-extrabold text-[14px] font-['Outfit'] ${
                       tx.type === 'credit' ? 'text-[#149B57]' : 'text-[#D95353]'
                     }`}>
-                      {tx.type === 'credit' ? '+' : '-'}₦{tx.amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                      {tx.type === 'credit' ? '+' : '-'}₦{Number(tx.amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                     </span>
                   </td>
                   <td className="py-4 px-3 text-right font-bold text-[#171917] dark:text-[#F0F5F2] font-['Outfit'] text-[13px]">
-                    ₦{tx.balance.toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                    ₦{Number(tx.balance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                   </td>
                   <td className="py-4 px-3 text-center">
                     <button

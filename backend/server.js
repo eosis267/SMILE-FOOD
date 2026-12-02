@@ -700,7 +700,7 @@ app.post('/api/orders', requireAuth, (req, res) => {
     user_id: currentUser.id,
     type: 'debit',
     description: `Meal Order ${orderNumber} — ${newOrder.restaurant.name}`,
-    amount: split.total,
+    amount: newOrder.totalAmount,
     date: newOrder.timestamp,
     ref: `ORD-${orderId}`,
     balance: currentUser.wallet_balance,

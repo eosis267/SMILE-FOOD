@@ -202,7 +202,7 @@ const CustomerHeader = () => {
         <NotificationBell />
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EAF8D8] dark:bg-[#14301C] text-[12px] sm:text-[13px] font-bold text-[#079B48]">
           <IconsaxIcon name="wallet" size={14} color="#079B48" />
-          <span>₦{((walletBalance || 0) * 100).toLocaleString()}</span>
+          <span>₦{Number(walletBalance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
         </div>
         <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#EAF8D8] dark:bg-[#14301C] flex items-center justify-center font-bold text-[#079B48] text-[13px] sm:text-[14px]">
           {displayName?.charAt(0)?.toUpperCase() || 'U'}
@@ -251,7 +251,7 @@ const PortalHeader = ({ accentColor = '#079B48', label = '' }) => {
           style={{ background: accentColor }}
         >
           <IconsaxIcon name="wallet" size={14} color="white" />
-          <span>₦{((walletBalance || 0) * 100).toLocaleString()}</span>
+          <span>₦{Number(walletBalance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
         </div>
         <div
           className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-bold text-white text-[13px] sm:text-[14px]"
